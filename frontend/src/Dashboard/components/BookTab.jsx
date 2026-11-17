@@ -182,7 +182,7 @@ export default function BookTab({ appointments, allowedDates, unavailableDates =
     } else {
       // Citizen Consultation validation
       if (!newName.trim() || !newReason.trim() || !newNic.trim() || !newDistrict.trim() ||
-        !newProvince.trim() || !newCouncil.trim() || !newAddress.trim()) {
+        !newProvince.trim() || !newAddress.trim()) {
         setFormError("Please fill in all required citizen details.")
         return
       }
@@ -250,10 +250,10 @@ export default function BookTab({ appointments, allowedDates, unavailableDates =
       nic: meetingCategory === 'Official Meeting' ? 'OFFICIAL' : newNic.trim(),
       district: meetingCategory === 'Official Meeting' ? 'N/A' : newDistrict.trim(),
       province: meetingCategory === 'Official Meeting' ? 'N/A' : newProvince.trim(),
-      council: meetingCategory === 'Official Meeting' ? (organization.trim() || 'Ministry Office') : newCouncil.trim(),
+      council: meetingCategory === 'Official Meeting' ? 'N/A' : newCouncil.trim(),
       gsDivision: meetingCategory === 'Official Meeting' ? '' : newGsDivision.trim(),
       address: meetingCategory === 'Official Meeting' ? selectedVenue : newAddress.trim(),
-      postalCode: meetingCategory === 'Official Meeting' ? '00100' : newPostalCode.trim(),
+      postalCode: meetingCategory === 'Official Meeting' ? 'N/A' : newPostalCode.trim(),
       officer: currentUser?.role || 'Secretary',
       completionRemark: meetingCategory === 'Official Meeting' && meetingNotes.trim() ? meetingNotes.trim() : undefined
     }
@@ -740,7 +740,7 @@ export default function BookTab({ appointments, allowedDates, unavailableDates =
                       title="Local Council / Pradeshiya Sabha"
                       className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 block truncate"
                     >
-                      Local Council / Pradeshiya Sabha 
+                      Local Council / Pradeshiya Sabha
                     </label>
                     <input
                       type="text"
@@ -872,8 +872,8 @@ export default function BookTab({ appointments, allowedDates, unavailableDates =
                           type="button"
                           onClick={() => setNewDuration(opt.value)}
                           className={`py-1.5 px-1 rounded-xl text-[11px] font-bold transition-all text-center cursor-pointer ${newDuration === opt.value
-                              ? 'bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-400 scale-[1.02]'
-                              : 'bg-white dark:bg-slate-800 text-slate-650 dark:text-slate-300 hover:bg-indigo-100/50 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60'
+                            ? 'bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-400 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800 text-slate-650 dark:text-slate-300 hover:bg-indigo-100/50 dark:hover:bg-slate-700 border border-slate-200/60 dark:border-slate-700/60'
                             }`}
                         >
                           {opt.shortLabel || opt.label.split(' ')[0]}

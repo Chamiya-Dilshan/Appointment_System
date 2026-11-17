@@ -1,20 +1,44 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import CustomDatePicker from '../Dashboard/components/CustomDatePicker'
 import ThemeToggle from './ThemeToggle'
+import LanguageSwitcher from './LanguageSwitcher'
+import {
+  TRANSLATIONS,
+  PROVINCES_LOCALIZED,
+  DISTRICTS_LOCALIZED,
+  OFFICER_NAMES_LOCALIZED
+} from '../utils/translations'
 import {
   TIME_SLOTS,
   PROVINCES_AND_DISTRICTS,
   SRI_LANKA_PROVINCES,
   MINISTERIAL_OFFICERS,
-  parseInputTimeToMinutes,
-  parseTimeToMinutes,
   formatTime,
   generateRefNo,
-  isSlotOverlappingAppointment,
-  getAppointmentTimeRange
+  isSlotOverlappingAppointment
 } from '../utils/sriLankaData'
 
 export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false }) {
+  // Trilingual Language state: 'en' | 'si' | 'ta'
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('portal_language') || 'en'
+    } catch {
+      return 'en'
+    }
+  })
+
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en
+
+  const handleLangChange = (newLang) => {
+    setLang(newLang)
+    try {
+      localStorage.setItem('portal_language', newLang)
+    } catch {
+      // ignore
+    }
+  }
+
   // Officer selection
   const [selectedOfficer, setSelectedOfficer] = useState('Secretary')
 
@@ -87,16 +111,50 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     fetchPublicData()
   }, [])
 
+  // Default upcoming Mondays if backend schedule is empty or still loading
+  const defaultPublicDays = useMemo(() => {
+    const mondays = []
+    const today = new Date()
+    let daysAhead = (1 - today.getDay() + 7) % 7
+    if (daysAhead === 0) {
+      daysAhead = 7
+    }
+    const start = new Date(today)
+    start.setDate(today.getDate() + daysAhead)
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(start)
+      d.setDate(start.getDate() + i * 7)
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      mondays.push(`${year}-${month}-${day}`)
+    }
+    return mondays
+  }, [])
+
   // Allowed & unavailable dates for the currently selected officer
-  const allowedDates = scheduleByRole[selectedOfficer] || []
+  const allowedDates = useMemo(() => {
+    const datesFromBackend = scheduleByRole[selectedOfficer]
+    if (datesFromBackend && datesFromBackend.length > 0) {
+      return datesFromBackend
+    }
+    const unavails = (unavailableByRole[selectedOfficer] || []).map(u => (typeof u === 'string' ? u : u?.date))
+    return defaultPublicDays.filter(d => !unavails.includes(d))
+  }, [scheduleByRole, selectedOfficer, unavailableByRole, defaultPublicDays])
+
   const unavailableDates = unavailableByRole[selectedOfficer] || []
 
   // When officer changes, clear date and time if previously selected date is not allowed or unavailable
   const handleOfficerChange = (officerRole) => {
     setSelectedOfficer(officerRole)
-    const newOfficerDates = scheduleByRole[officerRole] || []
-    const newOfficerUnavail = (unavailableByRole[officerRole] || []).map(u => typeof u === 'string' ? u : u?.date)
-    if (!newOfficerDates.includes(date) || newOfficerUnavail.includes(date)) {
+    const officerBackendDates = scheduleByRole[officerRole]
+    const officerDates = (officerBackendDates && officerBackendDates.length > 0) ? officerBackendDates : defaultPublicDays
+    const newOfficerUnavail = (unavailableByRole[officerRole] || []).map(u => (typeof u === 'string' ? u : u?.date))
+
+    const isMon = date ? (new Date(date + 'T00:00:00').getDay() === 1) : false
+    const isAllowedForNewOfficer = (officerDates.includes(date) || isMon) && !newOfficerUnavail.includes(date)
+
+    if (!isAllowedForNewOfficer) {
       setDate('')
       setTime('')
     } else if (officerRole === 'Minister' && time) {
@@ -162,7 +220,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     if (!name.trim() || !phone.trim() || !reason.trim() || !date || !time ||
       !nic.trim() || !district.trim() || !province.trim() || !council.trim() ||
       !address.trim()) {
-      setFormError("Please fill in all required fields marked with *.")
+      setFormError(t.errors.requiredFields)
       return
     }
 
@@ -171,7 +229,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     // NIC / Passport validation (Sri Lanka format)
     const nicRegex = /^(?:\d{9}[vVxX]|\d{12}|[a-zA-Z]{1,2}\d{6,8})$/
     if (!nicRegex.test(nic.trim())) {
-      setNicError("Invalid format. Must be a valid Sri Lankan NIC (e.g. 951234567V or 199512345678) or Passport (e.g. N1234567).")
+      setNicError(t.errors.nicInvalid)
       hasValidationError = true
     }
 
@@ -179,31 +237,51 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     const cleanPhone = phone.replace(/[\s\-()]/g, '')
     const slPhoneRegex = /^(?:0|(?:\+94|0094|94))[1-9]\d{8}$/
     if (!slPhoneRegex.test(cleanPhone)) {
-      setPhoneError("Invalid format. Must be a valid Sri Lankan phone number (e.g. 07X XXX XXXX or +94 7X XXX XXXX).")
+      setPhoneError(t.errors.phoneInvalid)
       hasValidationError = true
     }
 
     // Optional Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (email.trim() && !emailRegex.test(email.trim())) {
-      setEmailError("Invalid email format (e.g. name@example.com).")
+      setEmailError(t.errors.emailInvalid)
       hasValidationError = true
     }
 
     if (hasValidationError) {
-      setFormError("Please correct the errors in the form before submitting.")
+      setFormError(t.errors.generalFormError)
       return
     }
 
     // Date availability check - Citizens cannot book on dates when the officer is unavailable
     const unavailList = (unavailableByRole[selectedOfficer] || []).map(u => typeof u === 'string' ? u : u?.date)
     if (unavailList.includes(date)) {
-      setFormError(`The ${selectedOfficer} is unavailable on ${date}. Please choose another available Public Day.`)
+      const offName = OFFICER_NAMES_LOCALIZED[selectedOfficer]?.[lang] || selectedOfficer
+      setFormError(t.errors.officerUnavailable.replace('{officer}', offName).replace('{date}', date))
       return
     }
 
-    if (!allowedDates.includes(date)) {
-      setFormError("Citizen appointments can only be scheduled on designated active Public Days.")
+    const todayStr = (() => {
+      const d = new Date()
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    })()
+
+    if (date <= todayStr) {
+      setFormError(t.errors.advanceNotice24h)
+      return
+    }
+
+    // Check if the selected date is a valid public day:
+    // It is valid if explicitly in allowedDates, OR if it's a Monday (and not marked unavailable)
+    const dateObj = new Date(date + 'T00:00:00')
+    const isMonday = dateObj.getDay() === 1
+    const isValidPublicDay = (allowedDates.length > 0 ? allowedDates.includes(date) : isMonday) || (isMonday && !unavailList.includes(date))
+
+    if (!isValidPublicDay) {
+      setFormError(t.errors.publicDayOnly)
       return
     }
 
@@ -211,7 +289,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     if (selectedOfficer === 'Minister') {
       const [h] = time.split(':').map(Number)
       if (h >= 13) {
-        setFormError("The Hon. Minister is available for public consultations during the morning session only (09:00 AM – 12:30 PM).")
+        setFormError(t.errors.ministerMorningOnly)
         return
       }
     }
@@ -223,8 +301,28 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
     })
 
     if (conflict) {
-      setFormError("Scheduling Conflict: Another appointment is already booked or ongoing during this time window. Please pick another available time slot.")
+      setFormError(t.errors.conflict)
       return
+    }
+
+    // Fast local check: prevent the same NIC from booking again within 10 minutes
+    try {
+      const lastBookingStr = localStorage.getItem('last_citizen_booking')
+      if (lastBookingStr) {
+        const lastBooking = JSON.parse(lastBookingStr)
+        const tenMinutes = 10 * 60 * 1000
+        if (Date.now() - lastBooking.timestamp < tenMinutes) {
+          if (lastBooking.nic === nic.trim().toUpperCase()) {
+            const bookedOffName = OFFICER_NAMES_LOCALIZED[lastBooking.officer]?.[lang] || lastBooking.officer
+            setFormError(t.errors.cooldown.replace('{officer}', bookedOffName))
+            return
+          }
+        } else {
+          localStorage.removeItem('last_citizen_booking')
+        }
+      }
+    } catch {
+      // Ignore localStorage read errors
     }
 
     setIsSubmitting(true)
@@ -266,13 +364,31 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
         setConfirmedBooking(result)
         // Refresh booked slots in background
         setBookedSlots(prev => [...prev, { date: payload.date, time: payload.time, officer: payload.officer }])
+        // Record booking in localStorage for fast pre-submission check
+        try {
+          localStorage.setItem('last_citizen_booking', JSON.stringify({
+            nic: payload.nic.toUpperCase(),
+            officer: payload.officer,
+            timestamp: Date.now()
+          }))
+        } catch {
+          // Ignore localStorage write errors
+        }
       } else {
         const errData = await response.json()
-        setFormError(errData.error || "Failed to book appointment. Please try again.")
+        const rawErr = errData.error || ""
+        if (rawErr.startsWith("You have already placed an appointment for")) {
+          const match = rawErr.match(/for\s+(.*)\.?$/)
+          const matchedOff = match ? match[1].replace('.', '').trim() : ""
+          const bookedOffName = OFFICER_NAMES_LOCALIZED[matchedOff]?.[lang] || matchedOff
+          setFormError(t.errors.cooldown.replace('{officer}', bookedOffName))
+        } else {
+          setFormError(rawErr || t.errors.generalFormError)
+        }
       }
     } catch (err) {
       console.error("Booking error:", err)
-      setFormError("Network error: Could not reach the server. Please check your connection and try again.")
+      setFormError(t.errors.networkError)
     } finally {
       setIsSubmitting(false)
     }
@@ -311,20 +427,25 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
   // VIEW: Official Booking Confirmation Receipt
   // ──────────────────────────────────────────────────────────────────────────
   if (confirmedBooking) {
+    const designatedOfficerName = OFFICER_NAMES_LOCALIZED[confirmedBooking.officer]?.[lang] || confirmedBooking.officer
+
     return (
       <div className={`w-full max-w-3xl mx-auto p-4 sm:p-6 animate-in zoom-in-95 duration-200 ${isEmbed ? '' : 'my-8'}`}>
         <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-xl overflow-hidden">
 
           {/* Header Banner */}
           <div className="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 sm:p-8 text-white text-center relative">
+            <div className="absolute top-4 right-4">
+              <LanguageSwitcher currentLang={lang} onChangeLang={handleLangChange} />
+            </div>
             <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
               <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Appointment Request Received</h2>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">{t.receiptReceived}</h2>
             <p className="text-emerald-100 text-xs sm:text-sm mt-1 max-w-md mx-auto">
-              Your appointment request has been registered in the ministerial registry and is pending administrative review.
+              {t.receiptSubtitle}
             </p>
           </div>
 
@@ -335,7 +456,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                  Official Reference Number
+                  {t.refNoLabel}
                 </span>
                 <span className="text-xl sm:text-2xl font-black font-mono text-indigo-650 dark:text-indigo-400 tracking-wider">
                   {confirmedBooking.refNo}
@@ -351,14 +472,14 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                     <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    <span>Copied!</span>
+                    <span>{t.copied}</span>
                   </>
                 ) : (
                   <>
                     <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                     </svg>
-                    <span>Copy Reference</span>
+                    <span>{t.copyRef}</span>
                   </>
                 )}
               </button>
@@ -367,29 +488,29 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             {/* Schedule & Office Details */}
             <div className="space-y-3">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Appointment Summary
+                {t.summaryTitle}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/80">
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Designated Office</span>
-                  <strong className="text-slate-850 dark:text-white text-sm font-semibold">{confirmedBooking.officer}</strong>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">{t.designatedOffice}</span>
+                  <strong className="text-slate-850 dark:text-white text-sm font-semibold">{designatedOfficerName}</strong>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/80">
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Date & Time</span>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">{t.dateTimeLabel}</span>
                   <strong className="text-indigo-650 dark:text-indigo-400 text-sm font-semibold">
                     {confirmedBooking.date} at {confirmedBooking.time}
                   </strong>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/80">
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Citizen Name</span>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">{t.citizenNameLabel}</span>
                   <span className="text-slate-800 dark:text-white font-medium">{confirmedBooking.name}</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/80">
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">NIC / Passport</span>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">{t.nicSummaryLabel}</span>
                   <span className="font-mono text-slate-800 dark:text-white font-medium">{confirmedBooking.nic}</span>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-800/80 sm:col-span-2">
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Purpose of Consultation</span>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">{t.purposeLabel}</span>
                   <p className="text-slate-700 dark:text-slate-300 mt-0.5">{confirmedBooking.reason}</p>
                 </div>
               </div>
@@ -401,13 +522,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>Important Instructions for the Citizen</span>
+                <span>{t.instructionsTitle}</span>
               </div>
               <ul className="list-disc pl-5 space-y-1 text-[11px] leading-relaxed text-amber-850 dark:text-amber-300">
-                <li>An automated SMS notification has been dispatched to <strong>{confirmedBooking.phone}</strong>.</li>
-                {confirmedBooking.email && <li>A notification has also been sent to <strong>{confirmedBooking.email}</strong>.</li>}
-                <li>Please bring your original <strong>National Identity Card (NIC)</strong> or Passport on the day of the consultation.</li>
-                <li>Arrive at the Ministry Reception 10 minutes prior to your scheduled time slot.</li>
+                {t.instructionsList.map((inst, i) => (
+                  <li key={i}>{inst}</li>
+                ))}
               </ul>
             </div>
 
@@ -418,7 +538,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 onClick={resetForm}
                 className="w-full py-3.5 px-5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Book Another Appointment</span>
+                <span>{t.bookAnotherButton}</span>
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -448,15 +568,16 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             </div>
             <div>
               <h1 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-                Ministry of Fisheries,Aquatic and Ocean Resources
+                {t.ministryTitle}
               </h1>
               <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Official Citizen Appointment Portal &bull; Democratic Socialist Republic of Sri Lanka
+                {t.ministrySubtitle}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher currentLang={lang} onChangeLang={handleLangChange} />
             <ThemeToggle />
             {onNavigateToAdmin && (
               <button
@@ -468,7 +589,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                <span>Officer Login</span>
+                <span>{t.officerLogin}</span>
               </button>
             )}
           </div>
@@ -478,17 +599,21 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
       {/* Main Container */}
       <main className="max-w-4xl mx-auto px-4 py-8 sm:px-6 space-y-6">
 
-        {/* Title Header */}
-        <div className="text-center space-y-2 mb-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
-            <span>Official Citizen Public Day: Every Monday (මහජන දිනය)</span>
+        {/* Title Header with Language Switcher */}
+        <div className="text-center space-y-3 mb-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60 shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+              <span>{t.publicDayBadge}</span>
+            </div>
+            <LanguageSwitcher currentLang={lang} onChangeLang={handleLangChange} />
           </div>
+
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Schedule a Citizen Consultation
+            {t.portalHeading}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
-            Public in-person consultations with the Secretary and Hon. Minister are held exclusively on designated Public Days (Every Monday). Note: The Hon. Minister is available during the morning session only (09:00 AM – 12:30 PM).
+            {t.portalDescription}
           </p>
         </div>
 
@@ -499,13 +624,19 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             {/* Section 1: Officer Selection */}
             <div className="space-y-3">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between">
-                <span>1. Select Designated Officer</span>
-                <span className="text-[10px] text-slate-400 normal-case font-normal">Choose who you wish to meet</span>
+                <span>{t.step1Title}</span>
+                <span className="text-[10px] text-slate-400 normal-case font-normal">{t.step1Subtitle}</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {MINISTERIAL_OFFICERS.map((officer) => {
                   const isSelected = selectedOfficer === officer.role
+                  const officerInfo = t.officers[officer.role] || {}
+                  const officerTitle = officerInfo.title || officer.title
+                  const officerBadge = officerInfo.badge || officer.badge
+                  const officerDesc = officerInfo.description || officer.description
+                  const officerScheduleNote = officerInfo.scheduleNote || officer.scheduleNote
+
                   return (
                     <button
                       key={officer.role}
@@ -524,7 +655,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                               ? 'bg-indigo-600 text-white'
                               : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                           }`}>
-                            {officer.badge}
+                            {officerBadge}
                           </span>
                           <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
                             isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'
@@ -533,19 +664,19 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                           </span>
                         </div>
                         <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mt-1">
-                          {officer.title}
+                          {officerTitle}
                         </h4>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                          {officer.description}
+                          {officerDesc}
                         </p>
-                        {officer.scheduleNote && (
+                        {officerScheduleNote && (
                           <div className={`mt-2.5 pt-2 border-t text-[10px] font-bold flex items-center gap-1 ${
                             officer.morningOnly
                               ? 'text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-900/40'
                               : 'text-purple-700 dark:text-purple-300 border-purple-200/60 dark:border-purple-900/40'
                           }`}>
                             <span>{officer.morningOnly ? '☀️' : '🗓️'}</span>
-                            <span>{officer.scheduleNote}</span>
+                            <span>{officerScheduleNote}</span>
                           </div>
                         )}
                       </div>
@@ -559,13 +690,13 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             <div className="space-y-4 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                  <span>2. Consultation Schedule (Public Days Only)</span>
+                  <span>{t.step2Title}</span>
                   <span className="text-[10px] font-normal px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60">
-                    Mondays (මහජන දිනය)
+                    {t.publicDayBadge}
                   </span>
                 </h3>
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {date ? `Selected Date: ${date}` : 'Please pick an upcoming Monday on the calendar'}
+                  {date ? `${t.step2DateStep.replace('*', '').trim()}: ${date}` : t.selectDateFirst}
                 </span>
               </div>
 
@@ -575,13 +706,13 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                   <span className="text-base shrink-0">📢</span>
                   <div className="space-y-1">
                     <div className="font-extrabold flex items-center gap-2">
-                      <span>Public Day Notice: {selectedOfficer} Unavailability</span>
+                      <span>Public Day Notice: {OFFICER_NAMES_LOCALIZED[selectedOfficer]?.[lang] || selectedOfficer}</span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-200/70 dark:bg-rose-900/70 text-rose-800 dark:text-rose-200">
                         {unavailableDates.length} exception(s)
                       </span>
                     </div>
                     <p className="text-[11px] text-rose-800/90 dark:text-rose-300/90">
-                      The {selectedOfficer} is unavailable for public consultations on the following date(s):
+                      The {OFFICER_NAMES_LOCALIZED[selectedOfficer]?.[lang] || selectedOfficer} is unavailable on:
                     </p>
                     <div className="flex flex-wrap gap-2 pt-0.5">
                       {unavailableDates.map(u => {
@@ -610,7 +741,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                       <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center text-[10px] font-black">1</span>
-                      Choose Consultation Date *
+                      {t.step2DateStep}
                     </span>
                     {date && (
                       <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
@@ -620,7 +751,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                   </div>
 
                   {loadingSchedule ? (
-                    <div className="text-xs text-slate-400 py-12 text-center">Loading Public Day schedule...</div>
+                    <div className="text-xs text-slate-400 py-12 text-center">{t.loadingSchedule}</div>
                   ) : (
                     <CustomDatePicker
                       allowedDates={allowedDates}
@@ -641,7 +772,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                     <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-[10px] font-black">2</span>
-                        Select 30m Time Slot *
+                        {t.step2TimeStep}
                       </span>
                       {time && (
                         <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full">
@@ -658,10 +789,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                           </svg>
                         </div>
                         <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                          Pick an upcoming Monday on the calendar
-                        </p>
-                        <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs mx-auto">
-                          Available consultation sessions for {selectedOfficer} will appear clearly below.
+                          {t.selectDateFirst}
                         </p>
                       </div>
                     ) : (
@@ -669,7 +797,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                         {/* Morning Sessions */}
                         <div>
                           <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-2">
-                            ☀️ Morning Sessions (09:00 AM – 12:30 PM)
+                            ☀️ {t.morningSession}
                           </span>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             {morningSlots.map(slot => {
@@ -677,7 +805,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                               const booked = Boolean(booking)
                               const isSelected = time === slot.value
                               const tooltip = booked
-                                ? `${slot.label} is unavailable (Occupied: ${getAppointmentTimeRange(booking.time, booking.duration || 15)})`
+                                ? `${slot.label} (${t.timeSlotBooked})`
                                 : `Select ${slot.label}`
                               return (
                                 <button
@@ -697,7 +825,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                                   <span>{slot.label}</span>
                                   {booked && (
                                     <span className="text-[9px] no-underline font-medium text-rose-500 dark:text-rose-400 leading-none mt-0.5">
-                                      {booking.duration > 15 ? 'In Session' : 'Booked'}
+                                      {t.timeSlotBooked}
                                     </span>
                                   )}
                                 </button>
@@ -710,11 +838,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                         <div>
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-                              🌤️ Afternoon Sessions (02:00 PM – 05:00 PM)
+                              🌤️ {t.afternoonSession}
                             </span>
                             {selectedOfficer === 'Minister' && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                                Morning Only for Minister
+                                {t.ministerMorningOnlyNote.split('.')[0]}
                               </span>
                             )}
                           </div>
@@ -723,10 +851,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                             <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/40 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
                               <span className="text-base shrink-0 mt-0.5">☀️</span>
                               <div className="leading-relaxed">
-                                <strong className="block text-amber-900 dark:text-amber-200 mb-0.5">
-                                  Morning Session Only:
-                                </strong>
-                                The Hon. Minister is available for citizen public consultations exclusively during the <strong>morning session (09:00 AM – 12:30 PM)</strong>. Afternoon hours are allocated to Cabinet, parliamentary, and ministerial executive duties.
+                                {t.ministerMorningOnlyNote}
                               </div>
                             </div>
                           ) : (
@@ -736,7 +861,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                                 const booked = Boolean(booking)
                                 const isSelected = time === slot.value
                                 const tooltip = booked
-                                  ? `${slot.label} is unavailable (Occupied: ${getAppointmentTimeRange(booking.time, booking.duration || 15)})`
+                                  ? `${slot.label} (${t.timeSlotBooked})`
                                   : `Select ${slot.label}`
                                 return (
                                   <button
@@ -756,7 +881,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                                     <span>{slot.label}</span>
                                     {booked && (
                                       <span className="text-[9px] no-underline font-medium text-rose-500 dark:text-rose-400 leading-none mt-0.5">
-                                        {booking.duration > 15 ? 'In Session' : 'Booked'}
+                                        {t.timeSlotBooked}
                                       </span>
                                     )}
                                   </button>
@@ -780,16 +905,16 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                         </div>
                         <div className="text-xs">
                           <span className="font-extrabold text-emerald-800 dark:text-emerald-300 block">
-                            Consultation Slot Confirmed
+                            {t.timeSlotSelected}
                           </span>
                           <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                            {formatDisplayDate(date)} at {formatTime(time)} with {selectedOfficer}
+                            {formatDisplayDate(date)} at {formatTime(time)} ({OFFICER_NAMES_LOCALIZED[selectedOfficer]?.[lang] || selectedOfficer})
                           </span>
                         </div>
                       </div>
                     ) : (
                       <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                        <span>⚠️ Please select both a Public Day date and a time slot to proceed.</span>
+                        <span>⚠️ {t.selectDateFirst}</span>
                       </div>
                     )}
                   </div>
@@ -801,19 +926,19 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
             {/* Section 3: Citizen Profile & Contact Details */}
             <div className="space-y-4 pt-2">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 border-b border-slate-100 dark:border-slate-800 pb-2">
-                3. Citizen Profile & Contact Information
+                {t.step3Title}
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Full Name */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Full Name *
+                    {t.fullNameLabel}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. K. A. Perera"
+                    placeholder={t.fullNamePlaceholder}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all text-sm"
@@ -823,12 +948,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* NIC / Passport */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    NIC / Passport Number *
+                    {t.nicLabel}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 199012345678 or 901234567V"
+                    placeholder={t.nicPlaceholder}
                     value={nic}
                     onChange={(e) => {
                       setNic(e.target.value)
@@ -846,12 +971,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* Contact Number */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Contact Number (Sri Lankan Format) *
+                    {t.phoneLabel}
                   </label>
                   <input
                     type="tel"
                     required
-                    placeholder="e.g. 077 123 4567 or +94 77 123 4567"
+                    placeholder={t.phonePlaceholder}
                     value={phone}
                     onChange={(e) => {
                       setPhone(e.target.value)
@@ -865,7 +990,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                     <p className="text-[11px] text-rose-500 font-medium">{phoneError}</p>
                   ) : (
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
-                      SMS appointment updates will be sent to this number.
+                      {t.phoneHelper}
                     </span>
                   )}
                 </div>
@@ -873,11 +998,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* Email Address (Optional) */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Email Address <span className="font-normal lowercase text-slate-400 dark:text-slate-500">(optional)</span>
+                    {t.emailLabel}
                   </label>
                   <input
                     type="email"
-                    placeholder="e.g. citizen@example.com (optional)"
+                    placeholder={t.emailPlaceholder}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value)
@@ -896,11 +1021,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
               {/* Purpose of Visit */}
               <div className="space-y-1">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Subject / Reason for Consultation *
+                  {t.reasonLabel}
                 </label>
                 <textarea
                   required
-                  placeholder="Please describe the matter or public grievance you wish to present..."
+                  placeholder={t.reasonPlaceholder}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={3}
@@ -919,14 +1044,14 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* Province Dropdown */}
                 <div className="space-y-1 relative">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Province *
+                    {t.provinceLabel}
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowProvinceDropdown(!showProvinceDropdown)}
                     className="w-full text-left px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex items-center justify-between text-sm cursor-pointer hover:border-slate-300 dark:hover:border-slate-700"
                   >
-                    <span>{province || "Select Province..."}</span>
+                    <span>{province ? (PROVINCES_LOCALIZED[province]?.[lang] ? `${PROVINCES_LOCALIZED[province][lang]} (${province})` : province) : t.selectProvince}</span>
                     <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -949,7 +1074,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                               : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`}
                         >
-                          {prov} Province
+                          {PROVINCES_LOCALIZED[prov]?.[lang] ? `${PROVINCES_LOCALIZED[prov][lang]} (${prov})` : prov}
                         </button>
                       ))}
                     </div>
@@ -959,7 +1084,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* District Dropdown */}
                 <div className="space-y-1 relative">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Administrative District *
+                    {t.districtLabel}
                   </label>
                   <button
                     type="button"
@@ -967,7 +1092,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                     onClick={() => setShowDistrictDropdown(!showDistrictDropdown)}
                     className="w-full text-left px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex items-center justify-between text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-slate-300 dark:hover:border-slate-700"
                   >
-                    <span>{district || (province ? "Select District..." : "Select province first...")}</span>
+                    <span>{district ? (DISTRICTS_LOCALIZED[district]?.[lang] ? `${DISTRICTS_LOCALIZED[district][lang]} (${district})` : district) : (province ? t.selectDistrict : t.selectProvinceFirst)}</span>
                     <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -989,7 +1114,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                               : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`}
                         >
-                          {dist}
+                          {DISTRICTS_LOCALIZED[dist]?.[lang] ? `${DISTRICTS_LOCALIZED[dist][lang]} (${dist})` : dist}
                         </button>
                       ))}
                     </div>
@@ -999,12 +1124,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* Divisional Secretariat / Council */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Local Council / Pradeshiya Sabha *
+                    {t.councilLabel}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Colombo Municipal Council or DS Office"
+                    placeholder={t.councilPlaceholder}
                     value={council}
                     onChange={(e) => setCouncil(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all text-sm"
@@ -1014,11 +1139,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 {/* Grama Niladhari Division */}
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Grama Niladhari (GN) Division
+                    {t.gsDivisionLabel}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Fort GN Division (optional)"
+                    placeholder={t.gsDivisionPlaceholder}
                     value={gsDivision}
                     onChange={(e) => setGsDivision(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all text-sm"
@@ -1030,12 +1155,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Residential Address *
+                    {t.addressLabel}
                   </label>
                   <input
                     type="text"
-                    required
-                    placeholder="e.g. No. 45, Temple Road, Colombo"
+                    placeholder={t.addressPlaceholder}
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all text-sm"
@@ -1044,11 +1168,11 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
 
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Postal Code
+                    {t.postalCodeLabel}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. 00100"
+                    placeholder={t.postalCodePlaceholder}
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 dark:focus:border-indigo-400 transition-all text-sm"
@@ -1080,19 +1204,19 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
-                    <span>Submitting Appointment Request...</span>
+                    <span>{t.submittingButton}</span>
                   </>
                 ) : (
                   <>
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <span>Submit Official Appointment Request</span>
+                    <span>{t.submitButton}</span>
                   </>
                 )}
               </button>
               <p className="text-[11px] text-slate-400 dark:text-slate-500 text-center mt-2.5">
-                Appointments are subject to official ministerial calendar approval. A unique tracking reference will be generated upon submission.
+                {t.privacyNote}
               </p>
             </div>
 
@@ -1104,7 +1228,7 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
       {/* Footer */}
       {!isEmbed && (
         <footer className="border-t border-slate-200/80 dark:border-slate-800/80 py-6 text-center text-xs text-slate-400 dark:text-slate-500">
-          <p>&copy; {new Date().getFullYear()} Ministry of Fisheries,Aquatic and Ocean Resources. All official appointment rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {t.ministryTitle}. All official appointment rights reserved.</p>
         </footer>
       )}
 

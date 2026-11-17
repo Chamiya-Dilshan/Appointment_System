@@ -289,7 +289,8 @@ def send_sms_async(phone: str, message: str) -> None:
         logger.warning("Skipping SMS: phone number is empty.")
         return
 
-    cleaned_phone = phone.strip()
+    # Strip formatting characters (spaces, dashes, parentheses)
+    cleaned_phone = re.sub(r"[\s\-()]", "", phone.strip())
 
     def _worker():
         _reload_env()

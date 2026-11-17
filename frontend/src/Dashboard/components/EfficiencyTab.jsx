@@ -1350,7 +1350,7 @@ Report Generated:             ${new Date().toLocaleString()}
                         <button
                           type="button"
                           onClick={() => setInspectedAppt(appt)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:bg-indigo-400/40 dark:hover:bg-white transition-colors cursor-pointer"
                         >
                           Inspect
                         </button>

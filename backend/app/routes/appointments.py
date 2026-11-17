@@ -20,7 +20,7 @@ from app.models.appointment import Appointment
 from app.models.allowed_date import AllowedDate
 from app.models.unavailable_date import UnavailableDate
 from app.utils.auth_guard import jwt_required, decode_jwt
-from app.utils.crypto import encrypt_field
+from app.utils.crypto import encrypt_field, decrypt_field
 from app.services.notification_service import (
     notify_appointment_created,
     notify_appointment_status_updated,
@@ -35,7 +35,7 @@ VALID_STATUSES = {"Pending", "Confirmed", "Cancelled", "Completed"}
 
 REQUIRED_FIELDS = [
     "name", "reason", "phone", "date", "time",
-    "refNo", "nic", "district", "province", "council",
+    "refNo", "nic", "district", "province",
     "address", "officer",
 ]
 
@@ -43,6 +43,10 @@ REQUIRED_OFFICIAL_FIELDS = [
     "name", "reason", "phone", "date", "time",
     "refNo", "officer",
 ]
+
+# 10 minutes (600 seconds) cooldown for the same citizen NIC
+NIC_COOLDOWN_SECONDS = 600
+RECENT_NIC_BOOKINGS: dict[str, dict[str, any]] = {}
 
 
 def is_authenticated_admin() -> bool:
@@ -263,6 +267,45 @@ def create_appointment():
             "error": "Invalid phone format. Must be a valid Sri Lankan phone number (e.g. 07X XXX XXXX or +94 7X XXX XXXX)."
         }), 400
 
+    # Cooldown check: prevent the same citizen (by NIC) from booking appointments
+    # across any officer within the cooldown window (10 minutes)
+    if not is_admin and meeting_type != "Official Meeting":
+        clean_nic = str(data.get("nic", "")).strip().upper()
+        if clean_nic:
+            now_sec = time.time()
+            prev_officer = None
+
+            # 1. Fast in-memory cache check
+            if clean_nic in RECENT_NIC_BOOKINGS:
+                cached = RECENT_NIC_BOOKINGS[clean_nic]
+                if now_sec - cached.get("timestamp", 0) < NIC_COOLDOWN_SECONDS:
+                    prev_officer = cached.get("officer")
+
+            # 2. Check recent database appointments from the last 10 minutes
+            if not prev_officer:
+                cutoff_ms = int((now_sec - NIC_COOLDOWN_SECONDS) * 1000)
+                recent_appts = Appointment.query.filter(
+                    Appointment.id >= cutoff_ms,
+                    Appointment.status.in_(["Pending", "Confirmed", "Completed"])
+                ).all()
+                for past_appt in recent_appts:
+                    try:
+                        decrypted_nic = decrypt_field(past_appt.nic).strip().upper()
+                        if decrypted_nic == clean_nic:
+                            prev_officer = past_appt.officer
+                            RECENT_NIC_BOOKINGS[clean_nic] = {
+                                "timestamp": (past_appt.id / 1000.0) if past_appt.id > 1000000000000 else now_sec,
+                                "officer": prev_officer,
+                            }
+                            break
+                    except Exception:
+                        pass
+
+            if prev_officer:
+                return jsonify({
+                    "error": f"You have already placed an appointment for {prev_officer}."
+                }), 400
+
     try:
         appt_id: int = int(data.get("id", int(time.time() * 1000)))
 
@@ -270,9 +313,9 @@ def create_appointment():
         nic_val = data.get("nic") or ("OFFICIAL" if meeting_type == "Official Meeting" else "")
         district_val = data.get("district") or ("N/A" if meeting_type == "Official Meeting" else "")
         province_val = data.get("province") or ("N/A" if meeting_type == "Official Meeting" else "")
-        council_val = data.get("council") or data.get("districtSecretariat") or (data.get("organization") or "Ministry Headquarters")
+        council_val = data.get("council") or data.get("districtSecretariat") or (data.get("organization"))
         gs_div_val = data.get("gsDivision", "").strip() if data.get("gsDivision") else ""
-        address_val = data.get("address") or data.get("permanentAddress") or (data.get("venue") or "Ministry Headquarters")
+        address_val = data.get("address") or data.get("permanentAddress") or (data.get("venue"))
         postal_val = data.get("postalCode") or ""
         org_val = data.get("organization") or ""
         venue_val = data.get("venue") or ("Hon. Minister's Office" if data.get("officer") == "Minister" else "Ministry Boardroom")
@@ -318,6 +361,14 @@ def create_appointment():
         )
         db.session.add(appt)
         db.session.commit()
+
+        # Record citizen booking by NIC for the cooldown tracker
+        if not is_admin and meeting_type != "Official Meeting" and nic_val:
+            clean_nic = nic_val.strip().upper()
+            RECENT_NIC_BOOKINGS[clean_nic] = {
+                "timestamp": time.time(),
+                "officer": data.get("officer", ""),
+            }
 
         # Asynchronously dispatch confirmation email & SMS
         appt_dict = appt.to_dict()
