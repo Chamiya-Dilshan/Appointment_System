@@ -14,7 +14,7 @@ import datetime
 import re
 import time
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from app.extensions import db, limiter
 from app.models.appointment import Appointment
 from app.models.allowed_date import AllowedDate
@@ -32,6 +32,7 @@ from app.services.notification_service import (
 appointments_bp = Blueprint("appointments", __name__)
 
 VALID_STATUSES = {"Pending", "Confirmed", "Cancelled", "Completed"}
+VALID_OFFICER_ROLES = {"Secretary", "Deputy Minister", "Minister"}
 
 REQUIRED_FIELDS = [
     "name", "reason", "phone", "date", "time",
@@ -120,12 +121,18 @@ def check_time_overlap(time1: str, dur1: int, time2: str, dur2: int) -> bool:
 @jwt_required
 def get_appointments():
     """
-    Return all appointments ordered by id descending (newest first).
+    Return appointments ordered by id descending (newest first).
+    Automatically filters by the authenticated administrator's assigned ministerial role
+    (Secretary, Deputy Minister, Minister) so each office's accounts only receive their appointments.
     Automatically cancels any past pending appointments in the database before returning.
     """
     try:
         auto_cancel_past_pending()
-        appts = Appointment.query.order_by(Appointment.id.desc()).all()
+        user_role = getattr(g, "user_role", None)
+        if user_role and user_role in VALID_OFFICER_ROLES:
+            appts = Appointment.query.filter_by(officer=user_role).order_by(Appointment.id.desc()).all()
+        else:
+            appts = Appointment.query.order_by(Appointment.id.desc()).all()
         return jsonify([a.to_dict() for a in appts]), 200
     except Exception as exc:  # noqa: BLE001
         db.session.rollback()
@@ -410,6 +417,13 @@ def update_appointment_status(appt_id: int):
         if appt is None:
             return jsonify({"error": "Appointment not found"}), 404
 
+        user_role = getattr(g, "user_role", None)
+        if user_role and user_role in VALID_OFFICER_ROLES and appt.officer != user_role:
+            return jsonify({
+                "error": "Forbidden",
+                "message": f"Access denied: You are only authorized to manage appointments for your assigned office ({user_role})."
+            }), 403
+
         # Disallow reverting a Confirmed appointment back to Pending
         if (appt.status or "").casefold() == "confirmed" and new_status.casefold() == "pending":
             return jsonify({"error": "Confirmed appointments cannot be reverted to Pending status"}), 400
@@ -463,6 +477,13 @@ def update_appointment_time(appt_id: int):
         appt = db.session.get(Appointment, appt_id)
         if appt is None:
             return jsonify({"error": "Appointment not found"}), 404
+
+        user_role = getattr(g, "user_role", None)
+        if user_role and user_role in VALID_OFFICER_ROLES and appt.officer != user_role:
+            return jsonify({
+                "error": "Forbidden",
+                "message": f"Access denied: You are only authorized to manage appointments for your assigned office ({user_role})."
+            }), 403
 
         new_time = str(data.get("time") or appt.time).strip()
         new_date = str(data.get("date") or appt.date).strip()
@@ -522,6 +543,13 @@ def resend_appointment_notification(appt_id: int):
         if appt is None:
             return jsonify({"error": "Appointment not found"}), 404
 
+        user_role = getattr(g, "user_role", None)
+        if user_role and user_role in VALID_OFFICER_ROLES and appt.officer != user_role:
+            return jsonify({
+                "error": "Forbidden",
+                "message": f"Access denied: You are only authorized to manage appointments for your assigned office ({user_role})."
+            }), 403
+
         appt_dict = appt.to_dict()
         if appt.status == "Confirmed":
             notify_appointment_status_updated(appt_dict, new_status="Confirmed")
@@ -574,6 +602,13 @@ def delete_appointment(appt_id: int):
         appt = db.session.get(Appointment, appt_id)
         if appt is None:
             return jsonify({"error": "Appointment not found"}), 404
+
+        user_role = getattr(g, "user_role", None)
+        if user_role and user_role in VALID_OFFICER_ROLES and appt.officer != user_role:
+            return jsonify({
+                "error": "Forbidden",
+                "message": f"Access denied: You are only authorized to manage appointments for your assigned office ({user_role})."
+            }), 403
 
         db.session.delete(appt)
         db.session.commit()

@@ -57,7 +57,7 @@ export default function EfficiencyTab({
   const [customEndDate, setCustomEndDate] = useState(getTodayStr())
 
   // Metric dimension filters
-  const [selectedOfficer, setSelectedOfficer] = useState('all')
+  const [selectedOfficer, setSelectedOfficer] = useState(currentUser?.role || 'all')
   const [selectedStatus, setSelectedStatus] = useState('all')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [selectedProvince, setSelectedProvince] = useState('all')
@@ -609,10 +609,16 @@ Report Generated:             ${new Date().toLocaleString()}
               onChange={(e) => handleFilterChange(setSelectedOfficer, e.target.value)}
               className="w-full px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none cursor-pointer"
             >
-              <option value="all">All Officers (3)</option>
-              <option value="Secretary">Secretary of Ministry</option>
-              <option value="Deputy Minister">Hon. Deputy Minister</option>
-              <option value="Minister">Hon. Cabinet Minister</option>
+              {currentUser?.role ? (
+                <option value={currentUser.role}>{currentUser.role}</option>
+              ) : (
+                <>
+                  <option value="all">All Officers (3)</option>
+                  <option value="Secretary">Secretary of Ministry</option>
+                  <option value="Deputy Minister">Hon. Deputy Minister</option>
+                  <option value="Minister">Hon. Cabinet Minister</option>
+                </>
+              )}
             </select>
           </div>
 

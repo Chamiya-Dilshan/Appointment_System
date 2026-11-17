@@ -469,7 +469,7 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
       case 'efficiency':
         return (
           <EfficiencyTab
-            appointments={allProcessedAppointments}
+            appointments={processedAppointments}
             currentUser={currentUser}
             setActiveTab={setActiveTab}
             onUpdateStatus={handleUpdateStatus}

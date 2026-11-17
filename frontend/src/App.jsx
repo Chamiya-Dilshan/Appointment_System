@@ -3,11 +3,14 @@ import ThemeToggle from './components/ThemeToggle'
 import Dashboard from './Dashboard/Dashboard.jsx'
 import CitizenBookingView from './components/CitizenBookingView'
 
-// Mock 3 authorized administrative users with ministerial roles
+// 2 Authorized administrative accounts for each ministerial role
 const USERS = {
-  secretary: { username: 'secretary', name: 'Secretary of Ministry', role: 'Secretary' },
-  deputy_minister: { username: 'deputy_minister', name: 'Deputy Minister', role: 'Deputy Minister' },
-  minister: { username: 'minister', name: 'Hon. Minister', role: 'Minister' }
+  sec_admin: { username: 'sec_admin', name: 'Ministry Secretary (Executive)', role: 'Secretary', password: 'Sec@2026!Admin' },
+  sec_staff: { username: 'sec_staff', name: 'Secretary Office Assistant', role: 'Secretary', password: 'Sec@2026!Staff' },
+  deputy_admin: { username: 'deputy_admin', name: 'Hon. Deputy Minister (Executive)', role: 'Deputy Minister', password: 'Dep@2026!Admin' },
+  deputy_staff: { username: 'deputy_staff', name: 'Deputy Minister Office Assistant', role: 'Deputy Minister', password: 'Dep@2026!Staff' },
+  minister_admin: { username: 'minister_admin', name: 'Hon. Cabinet Minister (Executive)', role: 'Minister', password: 'Min@2026!Admin' },
+  minister_staff: { username: 'minister_staff', name: 'Minister Office Assistant', role: 'Minister', password: 'Min@2026!Staff' },
 }
 
 function App() {
@@ -221,7 +224,7 @@ function App() {
                     type="button"
                     onClick={() => {
                       setUsername(u.username)
-                      setPassword('password123')
+                      setPassword(u.password)
                     }}
                     className="p-2.5 rounded-xl border border-slate-205 dark:border-slate-800 text-left hover:bg-slate-50 dark:hover:bg-slate-950/40 text-xs flex items-center justify-between cursor-pointer transition-all hover:border-slate-350 dark:hover:border-slate-750"
                   >

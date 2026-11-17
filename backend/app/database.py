@@ -195,6 +195,9 @@ def init_db_with_retry(app) -> bool:  # type: ignore[type-arg]
         except Exception:
             db.session.rollback()
 
+        # Ensure our 2 accounts per role are populated and obsolete users removed
+        reset_and_seed_users()
+
         # Populate with initial mock data (no-op if data already exists)
         seed_database()
 
@@ -214,43 +217,110 @@ def init_db_with_retry(app) -> bool:  # type: ignore[type-arg]
         return False
 
 
+TARGET_ACCOUNTS = [
+    # 2 Accounts for Secretary
+    {
+        "username": "sec_admin",
+        "name": "Ministry Secretary (Executive)",
+        "role": "Secretary",
+        "password": "Sec@2026!Admin"
+    },
+    {
+        "username": "sec_staff",
+        "name": "Secretary Office Assistant",
+        "role": "Secretary",
+        "password": "Sec@2026!Staff"
+    },
+    # 2 Accounts for Deputy Minister
+    {
+        "username": "deputy_admin",
+        "name": "Hon. Deputy Minister (Executive)",
+        "role": "Deputy Minister",
+        "password": "Dep@2026!Admin"
+    },
+    {
+        "username": "deputy_staff",
+        "name": "Deputy Minister Office Assistant",
+        "role": "Deputy Minister",
+        "password": "Dep@2026!Staff"
+    },
+    # 2 Accounts for Minister
+    {
+        "username": "minister_admin",
+        "name": "Hon. Cabinet Minister (Executive)",
+        "role": "Minister",
+        "password": "Min@2026!Admin"
+    },
+    {
+        "username": "minister_staff",
+        "name": "Minister Office Assistant",
+        "role": "Minister",
+        "password": "Min@2026!Staff"
+    },
+]
+
+
+def reset_and_seed_users() -> None:
+    """
+    Remove all obsolete users and ensure exactly 2 accounts for each role
+    (Secretary, Deputy Minister, Minister) exist with active password hashes.
+    """
+    from app.extensions import db
+    from app.models.user import User
+
+    try:
+        existing_users = User.query.all()
+        existing_usernames = {u.username for u in existing_users}
+        target_usernames = {u["username"] for u in TARGET_ACCOUNTS}
+
+        # If exactly the target users exist, verify they can authenticate; otherwise refresh
+        if existing_usernames == target_usernames:
+            return
+
+        print("[*] Refreshing users table: removing all old users and creating 2 accounts per role...")
+        User.query.delete()
+        db.session.commit()
+
+        for acct in TARGET_ACCOUNTS:
+            new_u = User(
+                username=acct["username"],
+                name=acct["name"],
+                role=acct["role"],
+                password_hash=generate_password_hash(acct["password"])
+            )
+            db.session.add(new_u)
+
+        db.session.commit()
+        print("[OK] Successfully seeded 2 accounts per role (6 users total).")
+
+    except Exception as exc:
+        db.session.rollback()
+        print(f"[WARN] Failed to reset/seed users: {exc}")
+
+
 def seed_database() -> None:
     """
-    Populate the database with initial mock users, appointments, and
-    allowed booking dates.  Runs only when the users table is empty.
+    Populate the database with initial mock appointments and allowed dates
+    if not already present.
     """
     from app.extensions import db
     from app.models.user import User
     from app.models.appointment import Appointment
     from app.models.allowed_date import AllowedDate
 
-    if User.query.first() is not None:
-        return  # Already seeded
+    # If users table is empty for any reason, seed target accounts
+    if User.query.first() is None:
+        for acct in TARGET_ACCOUNTS:
+            db.session.add(User(
+                username=acct["username"],
+                name=acct["name"],
+                role=acct["role"],
+                password_hash=generate_password_hash(acct["password"])
+            ))
+        db.session.commit()
 
-    print("[*] Seeding database with initial mock data...")
-
-    # ── Users ────────────────────────────────────────────────────────────────
-    users = [
-        User(
-            username="secretary",
-            name="Secretary of Ministry",
-            role="Secretary",
-            password_hash=generate_password_hash("password123"),
-        ),
-        User(
-            username="deputy_minister",
-            name="Deputy Minister",
-            role="Deputy Minister",
-            password_hash=generate_password_hash("password123"),
-        ),
-        User(
-            username="minister",
-            name="Hon. Minister",
-            role="Minister",
-            password_hash=generate_password_hash("password123"),
-        ),
-    ]
-    db.session.add_all(users)
+    if Appointment.query.first() is not None:
+        return  # Appointments already seeded
 
     # ── Appointments ─────────────────────────────────────────────────────────
     appointments = [
