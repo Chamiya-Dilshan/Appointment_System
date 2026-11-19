@@ -127,11 +127,11 @@ export default function AppointmentsTab({
       <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
 
         {/* Controls Bar */}
-        <div className="p-6 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="p-4 sm:p-6 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-slate-50/50 dark:bg-slate-900/50">
           {/* Left side: Search & Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
+          <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5 sm:gap-3 flex-1 max-w-full">
             {/* Search input */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-[200px]">
               <svg className="w-4 h-4 text-slate-400 dark:text-slate-600 absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -144,24 +144,25 @@ export default function AppointmentsTab({
               />
             </div>
 
-            {/* Filter Tabs */}
-            <div className="flex w-full sm:w-auto overflow-x-auto scrollbar-none flex-nowrap bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30">
-              {['All', 'Confirmed', 'Pending', 'Completed', 'Cancelled'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setStatusFilter(status)}
-                  className={`flex-1 text-center whitespace-nowrap px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${statusFilter === status
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                    }`}
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              {/* Filter Tabs */}
+              <div className="flex w-full sm:w-auto overflow-x-auto scrollbar-none flex-nowrap bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30 shrink-0">
+                {['All', 'Confirmed', 'Pending', 'Completed', 'Cancelled'].map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    className={`flex-1 text-center whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${statusFilter === status
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30 shrink-0">
+              {/* Category Filter Tabs */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30 shrink-0">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('All')}
@@ -200,6 +201,7 @@ export default function AppointmentsTab({
             </div>
           </div>
         </div>
+      </div>
 
         {/* Desktop View: Table (hidden on mobile/tablet, shown on lg screens) */}
         <div className="hidden lg:block overflow-x-auto w-full">
@@ -462,7 +464,7 @@ export default function AppointmentsTab({
                         </div>
                       )}
                       {!isOfficial && appt.address && (
-                        <div className="text-[9px] text-slate-400 dark:text-slate-500 mt-1 italic max-w-[200px] truncate" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
+                        <div className="text-[9px] text-slate-400 dark:text-slate-500 mt-1 italic break-words" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
                           📍 {appt.address}{appt.postalCode ? ` (${appt.postalCode})` : ''}
                         </div>
                       )}

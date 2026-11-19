@@ -7,6 +7,7 @@ import ScheduleTab from './components/ScheduleTab'
 import BookTab from './components/BookTab'
 import DailyTab from './components/DailyTab'
 import EfficiencyTab from './components/EfficiencyTab'
+import ChangePasswordModal from './components/ChangePasswordModal'
 
 // Mock initial appointments
 const INITIAL_APPOINTMENTS = [
@@ -100,6 +101,7 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
   // Navigation active tab: 'overview' | 'appointments' | 'schedule' | 'booking'
   const [activeTab, setActiveTab] = useState('overview')
   const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
 
   // Toast notifications for simulated/live Email & SMS confirmations
   const [toast, setToast] = useState(null)
@@ -561,30 +563,34 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
         setIsMobileOpen={setIsMobileOpen}
         currentUser={currentUser}
         onNavigateToCitizen={onNavigateToCitizen}
+        onOpenChangePassword={() => setIsChangePasswordOpen(true)}
       />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Main Header (Responsive navbar) */}
-        <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-6 py-4 flex items-center justify-between shadow-xs">
+        <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-3.5 sm:px-6 py-3 sm:py-4 flex items-center justify-between shadow-xs">
 
           {/* Mobile menu and title */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950/30 transition-all cursor-pointer"
+              className="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950/30 transition-all cursor-pointer shrink-0"
+              title="Open Navigation"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
 
-            <div className="md:hidden flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-xs">
+            <div className="md:hidden flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-xs shrink-0">
                 A
               </div>
-              <span className="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white">System Portal</span>
+              <span className="font-extrabold text-xs sm:text-sm tracking-tight text-slate-900 dark:text-white truncate">
+                {activeTab === 'overview' ? 'Overview' : activeTab}
+              </span>
             </div>
 
             {/* Desktop breadcrumb title info */}
@@ -600,8 +606,23 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <ThemeToggle />
+
+            {/* Mobile Profile & Password Quick Button */}
+            <div className="sm:hidden flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsChangePasswordOpen(true)}
+                className="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-black text-[10px] uppercase cursor-pointer"
+                title="Change Password"
+              >
+                {currentUser?.name
+                  ? currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2)
+                  : 'AD'
+                }
+              </button>
+            </div>
 
             <div className="hidden sm:block h-6 w-[1px] bg-slate-200 dark:bg-slate-800" />
 
@@ -614,18 +635,23 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
                   Live Sync
                 </p>
               </div>
-              <div className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center text-indigo-650 dark:text-indigo-400 font-bold text-xs uppercase select-none">
+              <button
+                type="button"
+                onClick={() => setIsChangePasswordOpen(true)}
+                className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 flex items-center justify-center text-indigo-650 dark:text-indigo-400 font-bold text-xs uppercase select-none hover:ring-2 hover:ring-indigo-500/40 cursor-pointer transition-all"
+                title="Account Security: Change Password"
+              >
                 {currentUser?.name
                   ? currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2)
                   : 'AD'
                 }
-              </div>
+              </button>
             </div>
           </div>
         </header>
 
         {/* Dynamic Tab Body content container */}
-        <main className="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto pb-16">
+        <main className="flex-1 p-3.5 sm:p-6 md:p-8 max-w-7xl w-full mx-auto pb-16">
           {renderTabContent()}
         </main>
       </div>
@@ -727,6 +753,20 @@ export default function Dashboard({ currentUser, onLogout, onNavigateToCitizen }
           </div>
         )
       })()}
+
+      {/* Account Security / Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        currentUser={currentUser}
+        onPasswordChanged={(data) => {
+          triggerNotification({
+            refNo: 'SECURITY',
+            phone: currentUser?.username,
+            email: 'Updated'
+          }, 'confirmed')
+        }}
+      />
 
     </div>
   )

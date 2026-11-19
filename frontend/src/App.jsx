@@ -3,16 +3,6 @@ import ThemeToggle from './components/ThemeToggle'
 import Dashboard from './Dashboard/Dashboard.jsx'
 import CitizenBookingView from './components/CitizenBookingView'
 
-// 2 Authorized administrative accounts for each ministerial role
-const USERS = {
-  sec_admin: { username: 'sec_admin', name: 'Ministry Secretary (Executive)', role: 'Secretary', password: 'Sec@2026!Admin' },
-  sec_staff: { username: 'sec_staff', name: 'Secretary Office Assistant', role: 'Secretary', password: 'Sec@2026!Staff' },
-  deputy_admin: { username: 'deputy_admin', name: 'Hon. Deputy Minister (Executive)', role: 'Deputy Minister', password: 'Dep@2026!Admin' },
-  deputy_staff: { username: 'deputy_staff', name: 'Deputy Minister Office Assistant', role: 'Deputy Minister', password: 'Dep@2026!Staff' },
-  minister_admin: { username: 'minister_admin', name: 'Hon. Cabinet Minister (Executive)', role: 'Minister', password: 'Min@2026!Admin' },
-  minister_staff: { username: 'minister_staff', name: 'Minister Office Assistant', role: 'Minister', password: 'Min@2026!Staff' },
-}
-
 function App() {
   const getIsAdminPath = () => {
     const pathname = window.location.pathname
@@ -126,26 +116,26 @@ function App() {
 
   // 3. If user is on /admin and unauthenticated, render the Staff Login Portal
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-300 dark:bg-slate-950 font-sans antialiased p-4 sm:p-6 md:p-8 relative transition-colors duration-300">
+    <div className="min-h-screen w-full flex items-center justify-center bg-slate-300 dark:bg-slate-950 font-sans antialiased p-3 sm:p-6 md:p-8 relative transition-colors duration-300">
 
-      <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-800/80 overflow-hidden flex flex-col md:flex-row min-h-[500px] relative">
+      <div className="w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-800/80 overflow-hidden flex flex-col md:flex-row min-h-[480px] relative">
 
         {/* Dark Mode Toggle Component inside card */}
-        <ThemeToggle className="absolute top-4 right-4 z-50" />
+        <ThemeToggle className="absolute top-3 right-3 sm:top-4 sm:right-4 z-50" />
 
         {/* Left Column: Welcome */}
-        <div className="w-full md:w-1/2 bg-slate-50 dark:bg-slate-950/30 p-8 sm:p-12 flex flex-col justify-center items-center text-center border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800/80">
-          <div className="space-y-6 max-w-sm">
-            <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl flex items-center justify-center mx-auto text-indigo-600 dark:text-indigo-400">
-              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+        <div className="w-full md:w-1/2 bg-slate-50 dark:bg-slate-950/30 p-6 sm:p-8 md:p-12 flex flex-col justify-center items-center text-center border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800/80">
+          <div className="space-y-4 sm:space-y-6 max-w-sm">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl flex items-center justify-center mx-auto text-indigo-600 dark:text-indigo-400">
+              <svg className="w-7 h-7 sm:w-8 sm:h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
               </svg>
             </div>
-            <div className="space-y-2">
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <div className="space-y-1.5 sm:space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Officer Portal
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                 Authorized administrative login for Ministry Officials, Secretary, and Ministers.
               </p>
             </div>
@@ -162,7 +152,7 @@ function App() {
         </div>
 
         {/* Right Column: Login Form */}
-        <div className="w-full md:w-1/2 p-8 sm:p-12 flex flex-col justify-center bg-white dark:bg-slate-900">
+        <div className="w-full md:w-1/2 p-6 sm:p-8 md:p-12 flex flex-col justify-center bg-white dark:bg-slate-900">
           <div className="w-full max-w-sm mx-auto space-y-6">
             <div className="space-y-2">
               <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -213,32 +203,6 @@ function App() {
                 Login
               </button>
             </form>
-
-            {/* Quick Logins for the 3 Ministerial Roles */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">Authorized Admin Logins</p>
-              <div className="grid grid-cols-1 gap-2">
-                {Object.values(USERS).map(u => (
-                  <button
-                    key={u.username}
-                    type="button"
-                    onClick={() => {
-                      setUsername(u.username)
-                      setPassword(u.password)
-                    }}
-                    className="p-2.5 rounded-xl border border-slate-205 dark:border-slate-800 text-left hover:bg-slate-50 dark:hover:bg-slate-950/40 text-xs flex items-center justify-between cursor-pointer transition-all hover:border-slate-350 dark:hover:border-slate-750"
-                  >
-                    <div>
-                      <strong className="text-slate-800 dark:text-slate-205 block font-semibold">{u.name}</strong>
-                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-mono">User: {u.username}</span>
-                    </div>
-                    <span className="text-[9px] font-extrabold uppercase bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded shrink-0">
-                      {u.role}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
 

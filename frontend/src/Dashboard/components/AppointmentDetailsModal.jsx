@@ -737,7 +737,7 @@ export default function AppointmentDetailsModal({
                       <button
                         type="button"
                         onClick={() => setIsCompleting(true)}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
+                        className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -747,7 +747,7 @@ export default function AppointmentDetailsModal({
                       <button
                         type="button"
                         onClick={() => setIsCancelling(true)}
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 cursor-pointer transition-all"
+                        className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl text-xs font-bold bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 cursor-pointer transition-all"
                       >
                         Cancel {isOfficial ? 'Meeting' : 'Appointment'}
                       </button>
@@ -759,7 +759,7 @@ export default function AppointmentDetailsModal({
                       <button
                         type="button"
                         onClick={handleConfirmAction}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
+                        className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
                       >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -769,7 +769,7 @@ export default function AppointmentDetailsModal({
                       <button
                         type="button"
                         onClick={() => setIsCancelling(true)}
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 cursor-pointer transition-all"
+                        className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl text-xs font-bold bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 cursor-pointer transition-all"
                       >
                         Cancel {isOfficial ? 'Meeting' : 'Appointment'}
                       </button>
@@ -784,7 +784,7 @@ export default function AppointmentDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-white bg-slate-100 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer transition-all ml-auto border border-slate-200 dark:border-slate-700"
+            className="w-full sm:w-auto text-center px-5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-white bg-slate-100 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer transition-all sm:ml-auto border border-slate-200 dark:border-slate-700"
           >
             Close View
           </button>

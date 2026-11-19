@@ -79,7 +79,7 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
       </div>
 
       {/* Date Selector & Active Dates Summary */}
-      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-5">
+      <section className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4 sm:space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1 flex-1">
             <h3 className="text-sm font-extrabold tracking-tight">Select Agenda Date</h3>
@@ -142,60 +142,60 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
       </section>
 
       {/* Grid: Daily Stats & List */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
 
         {/* Left Side: Daily stats breakdown */}
         <div className="space-y-4 lg:col-span-1">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-4">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Day Summary ({selectedDate})
             </h4>
 
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-1 gap-2 lg:gap-0 lg:space-y-3">
               {/* Total */}
-              <div className="flex justify-between items-center py-1">
+              <div className="flex justify-between items-center p-2.5 lg:p-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 lg:bg-transparent lg:dark:bg-transparent lg:py-1">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Total Booked</span>
                 <span className="text-sm font-extrabold">{totalDaily}</span>
               </div>
 
               {/* Confirmed */}
-              <div className="flex justify-between items-center py-1 border-t border-slate-50 dark:border-slate-800/50">
+              <div className="flex justify-between items-center p-2.5 lg:p-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 lg:bg-transparent lg:dark:bg-transparent lg:py-1 lg:border-t lg:border-slate-50 lg:dark:border-slate-800/50">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Confirmed</span>
                 <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">{confirmedDaily}</span>
               </div>
 
               {/* Pending */}
-              <div className="flex justify-between items-center py-1 border-t border-slate-50 dark:border-slate-800/50">
+              <div className="flex justify-between items-center p-2.5 lg:p-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 lg:bg-transparent lg:dark:bg-transparent lg:py-1 lg:border-t lg:border-slate-50 lg:dark:border-slate-800/50">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Pending</span>
                 <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400">{pendingDaily}</span>
               </div>
 
               {/* Completed */}
-              <div className="flex justify-between items-center py-1 border-t border-slate-50 dark:border-slate-800/50">
+              <div className="flex justify-between items-center p-2.5 lg:p-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 lg:bg-transparent lg:dark:bg-transparent lg:py-1 lg:border-t lg:border-slate-50 lg:dark:border-slate-800/50">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Completed</span>
                 <span className="text-sm font-extrabold text-blue-600 dark:text-blue-400">{completedDaily}</span>
               </div>
 
               {/* Cancelled */}
-              <div className="flex justify-between items-center py-1 border-t border-slate-50 dark:border-slate-800/50">
+              <div className="flex justify-between items-center p-2.5 lg:p-0 rounded-xl bg-slate-50 dark:bg-slate-800/50 lg:bg-transparent lg:dark:bg-transparent lg:py-1 lg:border-t lg:border-slate-50 lg:dark:border-slate-800/50 col-span-2 sm:col-span-1 lg:col-span-1">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Cancelled</span>
                 <span className="text-sm font-extrabold text-rose-650 dark:text-rose-400">{cancelledDaily}</span>
               </div>
+            </div>
 
-              {/* Category Breakdown */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
-                    <span>🏢</span> Official Meetings
-                  </span>
-                  <span className="font-black text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950 px-2 py-0.5 rounded-full">{officialDaily}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-                    <span>👤</span> Public Consultations
-                  </span>
-                  <span className="font-black text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-950 px-2 py-0.5 rounded-full">{citizenDaily}</span>
-                </div>
+            {/* Category Breakdown */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row lg:flex-col gap-2 sm:gap-4 lg:gap-2">
+              <div className="flex justify-between items-center text-xs flex-1">
+                <span className="font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+                  <span>🏢</span> Official Meetings
+                </span>
+                <span className="font-black text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950 px-2 py-0.5 rounded-full">{officialDaily}</span>
+              </div>
+              <div className="flex justify-between items-center text-xs flex-1">
+                <span className="font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
+                  <span>👤</span> Public Consultations
+                </span>
+                <span className="font-black text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-950 px-2 py-0.5 rounded-full">{citizenDaily}</span>
               </div>
             </div>
           </div>
@@ -203,10 +203,10 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
 
         {/* Right Side: Timeline Agenda list */}
         <div className="lg:col-span-3 space-y-4">
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-6">
+          <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-5 sm:space-y-6">
             <h3 className="text-sm font-extrabold tracking-tight">Timeline Schedule</h3>
 
-            <div className="relative border-l border-slate-100 dark:border-slate-800 pl-5 ml-2.5 space-y-6">
+            <div className="relative border-l border-slate-100 dark:border-slate-800 pl-4 sm:pl-5 ml-1.5 sm:ml-2.5 space-y-5 sm:space-y-6">
               {dailyAppointments.length > 0 ? (
                 dailyAppointments.map((appt) => {
                   const isPending = appt.status === 'Pending'
@@ -225,28 +225,28 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
                   return (
                     <div key={appt.id} className="relative group">
                       {/* Timeline circle */}
-                      <span className={`absolute -left-7.5 top-1.5 w-4 h-4 rounded-full border-4 border-white dark:border-slate-900 ring-1 ring-slate-200 dark:ring-slate-800 ${dotColor} flex items-center justify-center`} />
+                      <span className={`absolute -left-6 sm:-left-7.5 top-1.5 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-4 border-white dark:border-slate-900 ring-1 ring-slate-200 dark:ring-slate-800 ${dotColor} flex items-center justify-center`} />
 
                       {/* Content Card */}
-                      <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-slate-100/50 dark:hover:bg-slate-950/40 transition-colors space-y-3">
+                      <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/20 hover:bg-slate-100/50 dark:hover:bg-slate-950/40 transition-colors space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                             <span className="text-xs font-extrabold text-slate-900 dark:text-white">{appt.name}</span>
                             <span className="text-[9px] bg-white dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded font-mono font-bold select-all shrink-0">
                               {appt.refNo}
                             </span>
                             {isOfficial ? (
                               <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800 inline-flex items-center gap-1">
-                                <span>🏢 Official Meeting</span>
+                                <span>🏢 Official</span>
                               </span>
                             ) : (
                               <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800 inline-flex items-center gap-1">
-                                <span>👤 Public Consultation</span>
+                                <span>👤 Public</span>
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg">
+                            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg">
                               {getAppointmentTimeRange(appt.time, appt.duration)}
                             </span>
                             <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-850 px-1.5 py-0.5 rounded border border-slate-200/50 dark:border-slate-800">
@@ -267,7 +267,7 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
                         )}
 
                         <div className="text-xs text-slate-650 dark:text-slate-400 space-y-1.5">
-                          <p>
+                          <p className="break-words">
                             Reason: <strong className="font-semibold text-slate-850 dark:text-slate-200">{appt.reason}</strong>
                           </p>
                           <div className="text-[10px] text-slate-455 dark:text-slate-500 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
@@ -287,7 +287,7 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
                             </div>
                           )}
                           {!isOfficial && appt.address && (
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500 italic max-w-xs truncate" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
+                            <div className="text-[10px] text-slate-400 dark:text-slate-500 italic break-words" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
                               📍 {appt.address}{appt.postalCode ? ` (${appt.postalCode})` : ''}
                             </div>
                           )}
@@ -306,7 +306,7 @@ export default function DailyTab({ appointments, onConfirm, onDelete, onUpdateSt
                             <span className={`w-1.5 h-1.5 rounded-full ${isCompleted ? 'bg-blue-500' : isConfirmed ? 'bg-emerald-500' : isPending ? 'bg-amber-500' : 'bg-rose-500'}`} />
                             {appt.status}
                           </span>
-                          <div className="flex flex-wrap items-center gap-2 w-full">
+                          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             <button
                               onClick={() => setSelectedDetailedAppt(appt)}
                               className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-indigo-100/80 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-200/80 dark:bg-indigo-950/30 dark:text-indigo-400 dark:border-indigo-900/50 dark:hover:bg-indigo-900/40 transition-all font-bold cursor-pointer text-xs"

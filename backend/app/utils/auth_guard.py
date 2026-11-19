@@ -59,6 +59,8 @@ def jwt_required(fn: Callable[..., Any]) -> Callable[..., Any]:
             payload = decode_jwt(token)
             g.current_user = payload
             g.user_role = payload.get("role", "")
+            g.username = payload.get("username", "")
+            g.user_id = payload.get("sub", "")
         except jwt.ExpiredSignatureError:
             return jsonify({
                 "error": "Token Expired",

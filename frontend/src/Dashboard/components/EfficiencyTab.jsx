@@ -947,7 +947,7 @@ Report Generated:             ${new Date().toLocaleString()}
             </div>
 
             {/* Legend */}
-            <div className="flex items-center gap-3 text-[11px] font-bold">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-bold">
               <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" /> Completed
               </span>
@@ -966,7 +966,7 @@ Report Generated:             ${new Date().toLocaleString()}
           {/* Bar Chart Visualization */}
           {dailyTimeline.length > 0 ? (
             <div className="space-y-3 pt-2">
-              <div className="h-44 sm:h-52 flex items-end gap-2 sm:gap-3 border-b border-slate-100 dark:border-slate-800 pb-2 px-1">
+              <div className="h-44 sm:h-52 flex items-end gap-2 sm:gap-3 border-b border-slate-100 dark:border-slate-800 pb-2 px-1 overflow-x-auto">
                 {dailyTimeline.map((item) => {
                   const heightPercent = Math.max(10, Math.round((item.total / maxDailyCount) * 100))
                   const compPct = (item.completed / item.total) * 100
@@ -977,7 +977,7 @@ Report Generated:             ${new Date().toLocaleString()}
                   return (
                     <div
                       key={item.date}
-                      className="flex-1 flex flex-col items-center h-full justify-end group relative"
+                      className="min-w-[34px] sm:min-w-[42px] flex-1 flex flex-col items-center h-full justify-end group relative"
                     >
                       {/* Tooltip on hover */}
                       <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col items-center z-30 pointer-events-none">
@@ -1266,8 +1266,8 @@ Report Generated:             ${new Date().toLocaleString()}
           </div>
         </div>
 
-        {/* Table Content */}
-        <div className="overflow-x-auto">
+        {/* Table Content - Desktop */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-slate-500 font-extrabold uppercase tracking-wider text-[10px] border-b border-slate-100 dark:border-slate-800">
               <tr>
@@ -1373,6 +1373,83 @@ Report Generated:             ${new Date().toLocaleString()}
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Card View - Mobile / Tablet */}
+        <div className="block lg:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {paginatedAppointments.length > 0 ? (
+            paginatedAppointments.map((appt) => {
+              const isOfficial = isOfficialMeeting(appt)
+              const dur = parseInt(appt.duration, 10) || 15
+
+              const statusBadges = {
+                Completed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+                Confirmed: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+                Pending: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+                Cancelled: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+              }
+
+              return (
+                <div key={appt.id} className="p-4 space-y-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono text-[11px] font-black text-indigo-600 dark:text-indigo-400">
+                        {appt.refNo}
+                      </span>
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
+                        isOfficial ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                      }`}>
+                        {isOfficial ? 'Official' : 'Citizen'}
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadges[appt.status] || 'bg-slate-100 text-slate-600'}`}>
+                      {appt.status}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                      {appt.name}
+                    </h4>
+                    <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
+                      {appt.reason}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-xl">
+                      <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">Officer</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300 truncate block">{appt.officer}</span>
+                      <span className="text-[10px] text-slate-400 truncate block">
+                        {appt.district ? `${appt.district}, ${appt.province}` : (appt.venue || 'Ministry')}
+                      </span>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2 rounded-xl">
+                      <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">Date & Time</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-200 block">{appt.date}</span>
+                      <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block">
+                        {getAppointmentTimeRange(appt.time, dur)} ({formatDurationLabel(dur)})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setInspectedAppt(appt)}
+                      className="w-full sm:w-auto px-3 py-1.5 text-center rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer"
+                    >
+                      Inspect Appointment Details →
+                    </button>
+                  </div>
+                </div>
+              )
+            })
+          ) : (
+            <div className="py-10 text-center text-xs text-slate-400">
+              No appointment records match the active evaluation filters.
+            </div>
+          )}
         </div>
 
         {/* Pagination Bar */}

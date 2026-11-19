@@ -210,7 +210,7 @@ export default function ScheduleTab({
       {/* SECTION 1: Make Officer Unavailable on a Default Public Day */}
       <section
         id="unavailability-form-section"
-        className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-rose-200/80 dark:border-rose-900/50 shadow-sm space-y-5"
+        className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-rose-200/80 dark:border-rose-900/50 shadow-sm space-y-4 sm:space-y-5"
       >
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
@@ -399,7 +399,7 @@ export default function ScheduleTab({
       </section>
 
       {/* SECTION 3: Add Special Public Consultation Date (Non-Monday) */}
-      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -435,7 +435,7 @@ export default function ScheduleTab({
       </section>
 
       {/* SECTION 4: Active Public Consultation Dates List */}
-      <section className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -457,13 +457,13 @@ export default function ScheduleTab({
               return (
                 <span
                   key={date}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  className={`inline-flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition-all max-w-full ${
                     isMonday
                       ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-200/80 dark:border-purple-900 text-purple-700 dark:text-purple-300'
                       : 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200/80 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300'
                   }`}
                 >
-                  <span>{date}</span>
+                  <span className="font-mono">{date}</span>
                   <span className="text-[9px] font-normal uppercase opacity-75">
                     {isMonday ? '(Mon Public Day)' : '(Special Day)'}
                   </span>
@@ -471,7 +471,7 @@ export default function ScheduleTab({
                     <button
                       type="button"
                       onClick={() => handleQuickMakeUnavailable(date)}
-                      className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors font-bold cursor-pointer text-xs ml-1 px-1.5 py-0.5 rounded bg-purple-100/60 dark:bg-purple-900/40 hover:bg-rose-100 dark:hover:bg-rose-950/60"
+                      className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors font-bold cursor-pointer text-[11px] sm:text-xs px-2 py-0.5 rounded bg-purple-100/60 dark:bg-purple-900/40 hover:bg-rose-100 dark:hover:bg-rose-950/60"
                       title={`Mark ${date} unavailable for ${role}`}
                     >
                       Make Unavailable
