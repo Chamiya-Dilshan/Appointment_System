@@ -1,6 +1,16 @@
 import React from 'react'
 
-export default function Sidebar({ activeTab, setActiveTab, pendingCount, onLogout, isMobileOpen, setIsMobileOpen, currentUser }) {
+export default function Sidebar({
+  activeTab,
+  setActiveTab,
+  pendingCount,
+  onLogout,
+  isMobileOpen,
+  setIsMobileOpen,
+  currentUser,
+  onNavigateToCitizen,
+  onOpenChangePassword
+}) {
   const tabs = [
     {
       id: 'overview',
@@ -8,6 +18,15 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount, onLogou
       icon: (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z" />
+        </svg>
+      )
+    },
+    {
+      id: 'efficiency',
+      name: 'Efficiency',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
         </svg>
       )
     },
@@ -88,8 +107,8 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount, onLogou
                 setIsMobileOpen(false) // Close mobile drawer on selection
               }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-200 cursor-pointer ${isActive
-                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm shadow-indigo-500/5'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/40'
+                ? 'bg-black text-white dark:bg-white dark:text-black shadow-sm shadow-indigo-500/5'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/40'
                 }`}
             >
               <span className={`transition-transform duration-200 ${isActive ? 'scale-110' : 'opacity-80'}`}>
@@ -124,6 +143,33 @@ export default function Sidebar({ activeTab, setActiveTab, pendingCount, onLogou
             </p>
           </div>
         </div>
+        {onNavigateToCitizen && (
+          <button
+            type="button"
+            onClick={onNavigateToCitizen}
+            className="w-full flex items-center justify-center gap-2 mb-2 px-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-900/60 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+            title="Switch to public citizen appointment booking page"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>Public Citizen Portal</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (onOpenChangePassword) onOpenChangePassword()
+            setIsMobileOpen(false)
+          }}
+          className="w-full flex items-center justify-center gap-2 mb-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title="Change account password"
+        >
+          <svg className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span>Change Password</span>
+        </button>
         <button
           onClick={onLogout}
           className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800/80 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-600 dark:hover:bg-rose-900 hover:text-white dark:hover:text-white transition-colors cursor-pointer"

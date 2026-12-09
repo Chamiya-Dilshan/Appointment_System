@@ -1,60 +1,107 @@
 import React, { useState, useEffect } from 'react'
+import { isOfficialMeeting, getAppointmentTimeRange, formatDurationLabel } from '../../utils/sriLankaData'
+import AppointmentDetailsModal from './AppointmentDetailsModal'
 
 export default function AppointmentsTab({
   appointments,
   onConfirm,
   onDelete,
   onUpdateStatus,
+  onUpdateTime,
+  onResendNotification,
   setActiveTab,
   title = "Appointments Directory",
   subtitle = "Search, filter, and manage booked client sessions.",
   isHistory = false
 }) {
   const [selectedDetailedAppt, setSelectedDetailedAppt] = useState(null)
-  const [isCancelling, setIsCancelling] = useState(false)
-  const [cancellationRemark, setCancellationRemark] = useState('')
+  const [resendingId, setResendingId] = useState(null)
 
-  useEffect(() => {
-    setIsCancelling(false)
-    setCancellationRemark('')
-  }, [selectedDetailedAppt])
+  const handleResend = async (apptId) => {
+    if (!onResendNotification) return
+    setResendingId(apptId)
+    try {
+      await onResendNotification(apptId)
+    } finally {
+      setResendingId(null)
+    }
+  }
 
   const [cancellingAppt, setCancellingAppt] = useState(null)
   const [quickCancelRemark, setQuickCancelRemark] = useState('')
+  const [completingAppt, setCompletingAppt] = useState(null)
+  const [quickCompleteRemark, setQuickCompleteRemark] = useState('')
 
   useEffect(() => {
     setQuickCancelRemark('')
   }, [cancellingAppt])
+
+  useEffect(() => {
+    setQuickCompleteRemark('')
+  }, [completingAppt])
+
+  // Keep modal in sync when appointments change (e.g. after updating time/duration or status)
+  useEffect(() => {
+    if (selectedDetailedAppt) {
+      const refreshed = appointments.find(a => a.id === selectedDetailedAppt.id)
+      if (refreshed) {
+        setSelectedDetailedAppt(refreshed)
+      }
+    }
+  }, [appointments])
+
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
+  const [categoryFilter, setCategoryFilter] = useState('All')
 
-  // Filtered and sorted appointments (most recent to future)
+  // Filtered and sorted appointments:
+  // In history view (isHistory === true), display from the latest date to past days (descending).
+  // In active view (isHistory === false), display from the nearest upcoming date into the future (ascending).
   const filteredAppointments = appointments
     .filter(appt => {
       const matchesSearch = appt.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         appt.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (appt.organization && appt.organization.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (appt.venue && appt.venue.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.phone && appt.phone.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.email && appt.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.nic && appt.nic.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.district && appt.district.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.gsDivision && appt.gsDivision.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (appt.address && appt.address.toLowerCase().includes(searchTerm.toLowerCase()))
-      
+
       const matchesStatus = statusFilter === 'All' || appt.status === statusFilter
-      return matchesSearch && matchesStatus
+      const isOfficial = isOfficialMeeting(appt)
+      const matchesCategory = categoryFilter === 'All' ||
+        (categoryFilter === 'Official' && isOfficial) ||
+        (categoryFilter === 'Citizen' && !isOfficial)
+
+      return matchesSearch && matchesStatus && matchesCategory
     })
     .sort((a, b) => {
-      if (a.date !== b.date) {
-        return a.date.localeCompare(b.date)
-      }
       const getMinutes = (timeStr) => {
+        if (!timeStr) return 0
         const [time, modifier] = timeStr.split(' ')
+        if (!time) return 0
         let [hours, minutes] = time.split(':').map(Number)
         if (modifier === 'PM' && hours < 12) hours += 12
         if (modifier === 'AM' && hours === 12) hours = 0
-        return hours * 60 + minutes
+        return (hours || 0) * 60 + (minutes || 0)
       }
-      return getMinutes(a.time) - getMinutes(b.time)
+
+      if (isHistory) {
+        // Latest date to past days
+        if (a.date !== b.date) {
+          return b.date.localeCompare(a.date)
+        }
+        return getMinutes(b.time) - getMinutes(a.time)
+      } else {
+        // Active / upcoming: nearest date to future
+        if (a.date !== b.date) {
+          return a.date.localeCompare(b.date)
+        }
+        return getMinutes(a.time) - getMinutes(b.time)
+      }
     })
 
   return (
@@ -78,13 +125,13 @@ export default function AppointmentsTab({
 
       {/* Filter and Table Card */}
       <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
-        
+
         {/* Controls Bar */}
-        <div className="p-6 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="p-4 sm:p-6 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-slate-50/50 dark:bg-slate-900/50">
           {/* Left side: Search & Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl">
+          <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-2.5 sm:gap-3 flex-1 max-w-full">
             {/* Search input */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-[200px]">
               <svg className="w-4 h-4 text-slate-400 dark:text-slate-600 absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -97,31 +144,72 @@ export default function AppointmentsTab({
               />
             </div>
 
-            {/* Filter Tabs */}
-            <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30">
-              {['All', 'Confirmed', 'Pending', 'Cancelled'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setStatusFilter(status)}
-                  className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all cursor-pointer ${statusFilter === status
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              {/* Filter Tabs */}
+              <div className="flex w-full sm:w-auto overflow-x-auto scrollbar-none flex-nowrap bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30 shrink-0">
+                {['All', 'Confirmed', 'Pending', 'Completed', 'Cancelled'].map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    className={`flex-1 text-center whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${statusFilter === status
+                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+
+              {/* Category Filter Tabs */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/30 dark:border-slate-800/30 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('All')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  categoryFilter === 'All'
                     ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {status}
-                </button>
-              ))}
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('Official')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  categoryFilter === 'Official'
+                    ? 'bg-purple-600 text-white shadow-sm shadow-purple-500/20'
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                <span>🏢</span>
+                <span>Official</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('Citizen')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  categoryFilter === 'Citizen'
+                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                <span>👤</span>
+                <span>Public Day</span>
+              </button>
             </div>
           </div>
         </div>
+      </div>
 
         {/* Desktop View: Table (hidden on mobile/tablet, shown on lg screens) */}
         <div className="hidden lg:block overflow-x-auto w-full">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="bg-slate-50/20 dark:bg-slate-950/20 border-b border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 uppercase tracking-wider font-bold">
-                <th className="px-6 py-4">Client Name</th>
-                <th className="px-6 py-4">Reason</th>
+                <th className="px-6 py-4">Session / Client</th>
+                <th className="px-6 py-4">Agenda / Subject</th>
                 <th className="px-6 py-4">Date</th>
                 <th className="px-6 py-4">Time</th>
                 <th className="px-6 py-4">Status</th>
@@ -130,7 +218,9 @@ export default function AppointmentsTab({
             </thead>
             <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
               {filteredAppointments.length > 0 ? (
-                filteredAppointments.map((appt) => (
+                filteredAppointments.map((appt) => {
+                  const isOfficial = isOfficialMeeting(appt)
+                  return (
                   <tr key={appt.id} className="hover:bg-slate-100 dark:hover:bg-slate-800/25 transition-colors duration-150">
                     {/* Name */}
                     <td className="px-6 py-4 font-bold text-slate-900 dark:text-white">
@@ -141,18 +231,37 @@ export default function AppointmentsTab({
                             <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono select-all shrink-0">
                               {appt.refNo}
                             </span>
+                            {isOfficial ? (
+                              <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800 inline-flex items-center gap-1">
+                                <span>🏢 Official Meeting</span>
+                              </span>
+                            ) : (
+                              <span className="text-[9px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800 inline-flex items-center gap-1">
+                                <span>👤 Public Consultation</span>
+                              </span>
+                            )}
                           </div>
-                          <div className="text-[10px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">{appt.email} / {appt.phone}</div>
-                          {appt.nic && (
+                          {appt.organization && (
+                            <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                              🏛️ {appt.organization}
+                            </div>
+                          )}
+                          {isOfficial && appt.venue && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-normal">
+                              📍 {appt.venue}
+                            </div>
+                          )}
+                          <div className="text-[10px] font-normal text-slate-400 dark:text-slate-500 mt-0.5">{appt.email ? `${appt.email} • ${appt.phone}` : appt.phone}</div>
+                          {!isOfficial && appt.nic && appt.nic !== 'OFFICIAL' && (
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-1.5 items-center">
                               <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-semibold font-mono">NIC: {appt.nic}</span>
                               {appt.gsDivision && <span className="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded font-semibold">GS: {appt.gsDivision}</span>}
                               {appt.district && <span className="bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 px-1.5 py-0.5 rounded font-semibold">{appt.district}, {appt.province}</span>}
                             </div>
                           )}
-                          {appt.address && (
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 italic max-w-xs truncate" title={`${appt.address}, ${appt.postalCode}`}>
-                              📍 {appt.address} ({appt.postalCode})
+                          {!isOfficial && appt.address && (
+                            <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 italic max-w-xs truncate" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
+                              📍 {appt.address}{appt.postalCode ? ` (${appt.postalCode})` : ''}
                             </div>
                           )}
                         </div>
@@ -171,60 +280,121 @@ export default function AppointmentsTab({
 
                     {/* Time */}
                     <td className="px-6 py-4 text-slate-600 dark:text-slate-400 font-semibold">
-                      {appt.time}
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-bold text-slate-800 dark:text-slate-200">
+                          {getAppointmentTimeRange(appt.time, appt.duration || 15)}
+                        </span>
+                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                          <span>{formatDurationLabel(appt.duration || 15)} session</span>
+                        </span>
+                      </div>
                     </td>
 
                     {/* Status */}
                     <td className="px-6 py-4">
                       <span className={`px-2.5 py-1 rounded-full font-bold text-[10px] inline-flex items-center gap-1.5 ${appt.status === 'Confirmed'
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : appt.status === 'Pending'
-                          ? 'bg-amber-50 text-amber-705 dark:bg-amber-950/40 dark:text-amber-400'
-                          : 'bg-rose-50 text-rose-755 dark:bg-rose-950/40 dark:text-rose-400'
-                      }`}>
+                        : appt.status === 'Completed'
+                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400'
+                          : appt.status === 'Pending'
+                            ? 'bg-amber-50 text-amber-705 dark:bg-amber-950/40 dark:text-amber-400'
+                            : 'bg-rose-50 text-rose-755 dark:bg-rose-950/40 dark:text-rose-400'
+                        }`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${appt.status === 'Confirmed'
                           ? 'bg-emerald-500'
-                          : appt.status === 'Pending'
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500'
-                        }`} />
+                          : appt.status === 'Completed'
+                            ? 'bg-blue-500'
+                            : appt.status === 'Pending'
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500'
+                          }`} />
                         {appt.status}
                       </span>
                     </td>
 
                     {/* Actions */}
                     <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
                         <button
                           onClick={() => setSelectedDetailedAppt(appt)}
-                          className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 transition-all font-bold cursor-pointer text-xs"
+                          className="px-2.5 py-1.5 rounded-lg bg-indigo-100/80 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-200/80 dark:bg-indigo-950/30 dark:text-indigo-400 dark:border-indigo-900/50 dark:hover:bg-indigo-900/40 transition-all font-bold cursor-pointer text-xs"
                           title="View Complete Details"
                         >
                           View
                         </button>
-                        {isHistory ? (
+                        {!isHistory && (
                           <button
-                            onClick={() => onDelete(appt.id)}
-                            className="px-2.5 py-1.5 rounded-lg bg-red-605/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white dark:hover:bg-red-900/40 transition-all font-bold cursor-pointer text-xs"
-                            title="Delete Appointment"
+                            type="button"
+                            disabled={resendingId === appt.id}
+                            onClick={() => handleResend(appt.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-100/80 text-sky-700 border border-sky-200/80 hover:bg-sky-200/80 dark:bg-sky-950/30 dark:text-sky-400 dark:border-sky-900/50 dark:hover:bg-sky-900/40 transition-all font-bold cursor-pointer text-xs disabled:opacity-50 flex items-center gap-1"
+                            title="Dispatch / Resend Notification (Email & SMS)"
                           >
-                            Delete
+                            {resendingId === appt.id ? (
+                              <>
+                                <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>Sending...</span>
+                              </>
+                            ) : (
+                              <>
+                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                                <span>Alert</span>
+                              </>
+                            )}
                           </button>
+                        )}
+                        {isHistory ? (
+                          <div className="flex items-center gap-1.5">
+                            {appt.status === 'Confirmed' && (
+                              <button
+                                onClick={() => setCompletingAppt(appt)}
+                                className="px-2.5 py-1.5 rounded-lg bg-blue-100/80 text-blue-700 border border-blue-200/80 hover:bg-blue-200/80 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/50 dark:hover:bg-blue-900/40 transition-all font-bold cursor-pointer text-xs flex items-center gap-1"
+                                title="Mark as Completed"
+                              >
+                                <span>Complete</span>
+                              </button>
+                            )}
+                            <button
+                              onClick={() => onDelete(appt.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 transition-all font-bold cursor-pointer text-xs"
+                              title="Delete Appointment"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         ) : (
                           <>
                             {appt.status === 'Pending' && (
                               <button
                                 onClick={() => onConfirm(appt.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-all font-bold cursor-pointer text-xs"
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-100/80 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-200/80 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-900/50 dark:hover:bg-emerald-900/40 transition-all font-bold cursor-pointer text-xs"
                                 title="Confirm Appointment"
                               >
                                 Confirm
                               </button>
                             )}
-                            {appt.status !== 'Cancelled' && (
+                            {appt.status === 'Confirmed' && (
+                              <button
+                                onClick={() => setCompletingAppt(appt)}
+                                className="px-2.5 py-1.5 rounded-lg bg-blue-100/80 text-blue-700 border border-blue-200/80 hover:bg-blue-200/80 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/50 dark:hover:bg-blue-900/40 transition-all font-bold cursor-pointer text-xs flex items-center gap-1"
+                                title="Mark as Completed"
+                              >
+                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>Complete</span>
+                              </button>
+                            )}
+                            {appt.status !== 'Cancelled' && appt.status !== 'Completed' && (
                               <button
                                 onClick={() => setCancellingAppt(appt)}
-                                className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-455 hover:bg-rose-100 transition-all font-bold cursor-pointer text-xs"
+                                className="px-2.5 py-1.5 rounded-lg bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 transition-all font-bold cursor-pointer text-xs"
                                 title="Cancel Appointment"
                               >
                                 Cancel
@@ -235,7 +405,8 @@ export default function AppointmentsTab({
                       </div>
                     </td>
                   </tr>
-                ))
+                )
+              })
               ) : (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-slate-400 dark:text-slate-500 font-medium">
@@ -250,92 +421,158 @@ export default function AppointmentsTab({
         {/* Mobile View: Cards List (shown on mobile/tablet, hidden on lg screens) */}
         <div className="block lg:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
           {filteredAppointments.length > 0 ? (
-            filteredAppointments.map((appt) => (
+            filteredAppointments.map((appt) => {
+              const isOfficial = isOfficialMeeting(appt)
+              return (
               <div key={appt.id} className="p-5 space-y-4 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition-colors">
                 <div className="flex items-start justify-between gap-4">
                   {/* Left side: Avatar & Name/Reason */}
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-extrabold uppercase text-sm">
-                      {appt.name.split(' ').map(n => n[0]).join('')}
-                    </div>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="font-bold text-slate-900 dark:text-white text-sm leading-tight">{appt.name}</h4>
                         <span className="text-[8px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono shrink-0">
                           {appt.refNo}
                         </span>
+                        {isOfficial ? (
+                          <span className="text-[8px] px-1.5 py-0.5 rounded-full font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                            🏢 Official
+                          </span>
+                        ) : (
+                          <span className="text-[8px] px-1.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                            👤 Citizen
+                          </span>
+                        )}
                       </div>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{appt.reason}</p>
-                      <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">{appt.email} / {appt.phone}</p>
-                      {appt.nic && (
+                      {appt.organization && (
+                        <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                          🏛️ {appt.organization}
+                        </div>
+                      )}
+                      {isOfficial && appt.venue && (
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-normal">
+                          📍 {appt.venue}
+                        </div>
+                      )}
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{appt.reason}</p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">{appt.email ? `${appt.email} • ${appt.phone}` : appt.phone}</p>
+                      {!isOfficial && appt.nic && appt.nic !== 'OFFICIAL' && (
                         <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-1.5 items-center">
                           <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-semibold font-mono">NIC: {appt.nic}</span>
                           {appt.gsDivision && <span className="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded font-semibold">GS: {appt.gsDivision}</span>}
                           {appt.district && <span className="bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 px-1.5 py-0.5 rounded font-semibold">{appt.district}, {appt.province}</span>}
                         </div>
                       )}
-                      {appt.address && (
-                        <div className="text-[9px] text-slate-400 dark:text-slate-500 mt-1 italic max-w-[200px] truncate" title={`${appt.address}, ${appt.postalCode}`}>
-                          📍 {appt.address} ({appt.postalCode})
+                      {!isOfficial && appt.address && (
+                        <div className="text-[9px] text-slate-400 dark:text-slate-500 mt-1 italic break-words" title={`${appt.address}${appt.postalCode ? `, ${appt.postalCode}` : ''}`}>
+                          📍 {appt.address}{appt.postalCode ? ` (${appt.postalCode})` : ''}
                         </div>
                       )}
                     </div>
                   </div>
 
                   {/* Status Badge */}
-                  <span className={`px-2.5 py-1 rounded-full font-bold text-[10px] inline-flex items-center gap-1.5 shrink-0 ${appt.status === 'Confirmed'
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                    : appt.status === 'Pending'
-                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
-                  }`}>
+                  <span className={`px-2 py-0.5 rounded-xl text-[12px] inline-flex items-center gap-1.5 ${appt.status === 'Confirmed'
+                    ? 'bg-emerald-100 text-emerald-500 dark:bg-emerald-950 dark:text-emerald-450'
+                    : appt.status === 'Completed'
+                      ? 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
+                      : appt.status === 'Pending'
+                        ? 'bg-amber-100 text-amber-500 dark:bg-amber-950 dark:text-amber-450'
+                        : 'bg-rose-100 text-rose-500 dark:bg-rose-950 dark:text-rose-450'
+                    }`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${appt.status === 'Confirmed'
                       ? 'bg-emerald-500'
-                      : appt.status === 'Pending'
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500'
-                    }`} />
+                      : appt.status === 'Completed'
+                        ? 'bg-blue-500'
+                        : appt.status === 'Pending'
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500'
+                      }`} />
                     {appt.status}
                   </span>
                 </div>
 
                 {/* Bottom details and actions */}
-                <div className="flex justify-between items-center text-sm pt-2 border-t border-slate-105 dark:border-slate-800/40">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm pt-2 border-t border-slate-105 dark:border-slate-800/40">
                   {/* Date/Time */}
                   <div className="text-slate-500 dark:text-slate-400">
-                    <p className="font-semibold text-slate-600 dark:text-slate-300">{appt.date}</p>
-                    <p className="text-[10px] mt-0.5">{appt.time}</p>
+                    <p className="font-semibold text-slate-700 dark:text-slate-200">{appt.date}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                        {getAppointmentTimeRange(appt.time, appt.duration || 15)}
+                      </span>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold">
+                        {formatDurationLabel(appt.duration || 15)}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setSelectedDetailedAppt(appt)}
-                      className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 transition-all font-bold cursor-pointer text-xs"
+                      className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-indigo-100/80 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-200/80 dark:bg-indigo-950/30 dark:text-indigo-400 dark:border-indigo-900/50 dark:hover:bg-indigo-900/40 transition-all font-bold cursor-pointer text-xs"
                     >
                       View
                     </button>
+                    <button
+                      type="button"
+                      disabled={resendingId === appt.id}
+                      onClick={() => handleResend(appt.id)}
+                      className="flex-1 sm:flex-none text-center px-2.5 py-1.5 rounded-lg bg-sky-100/80 text-sky-700 border border-sky-200/80 hover:bg-sky-200/80 dark:bg-sky-950/30 dark:text-sky-400 dark:border-sky-900/50 dark:hover:bg-sky-900/40 transition-all font-bold cursor-pointer text-xs disabled:opacity-50 flex items-center justify-center gap-1"
+                      title="Dispatch / Resend Notification"
+                    >
+                      {resendingId === appt.id ? (
+                        <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      ) : (
+                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                      )}
+                      <span>Alert</span>
+                    </button>
                     {isHistory ? (
-                      <button
-                        onClick={() => onDelete(appt.id)}
-                        className="px-3 py-1.5 rounded-lg bg-red-600/60 text-white dark:text-slate-400 hover:bg-red-700 transition-all font-bold cursor-pointer text-xs"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {appt.status === 'Confirmed' && (
+                          <button
+                            onClick={() => setCompletingAppt(appt)}
+                            className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-blue-100/80 text-blue-700 border border-blue-200/80 hover:bg-blue-200/80 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/50 dark:hover:bg-blue-900/40 transition-all font-bold cursor-pointer text-xs"
+                          >
+                            Complete
+                          </button>
+                        )}
+                        <button
+                          onClick={() => onDelete(appt.id)}
+                          className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 transition-all font-bold cursor-pointer text-xs"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     ) : (
                       <>
                         {appt.status === 'Pending' && (
                           <button
                             onClick={() => onConfirm(appt.id)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-all font-bold cursor-pointer text-xs"
+                            className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-emerald-100/80 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-200/80 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-900/50 dark:hover:bg-emerald-900/40 transition-all font-bold cursor-pointer text-xs"
                           >
                             Confirm
                           </button>
                         )}
-                        {appt.status !== 'Cancelled' && (
+                        {appt.status === 'Confirmed' && (
+                          <button
+                            onClick={() => setCompletingAppt(appt)}
+                            className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-blue-100/80 text-blue-700 border border-blue-200/80 hover:bg-blue-200/80 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-900/50 dark:hover:bg-blue-900/40 transition-all font-bold cursor-pointer text-xs"
+                          >
+                            Complete
+                          </button>
+                        )}
+                        {appt.status !== 'Cancelled' && appt.status !== 'Completed' && (
                           <button
                             onClick={() => setCancellingAppt(appt)}
-                            className="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-455 hover:bg-rose-100 transition-all font-bold cursor-pointer text-xs"
+                            className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-rose-100/80 text-rose-700 border border-rose-200/80 hover:bg-rose-200/80 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-900/40 transition-all font-bold cursor-pointer text-xs"
                           >
                             Cancel
                           </button>
@@ -345,7 +582,8 @@ export default function AppointmentsTab({
                   </div>
                 </div>
               </div>
-            ))
+              )
+            })
           ) : (
             <div className="p-8 text-center text-slate-400 dark:text-slate-500 font-medium">
               No appointments matching the current filters.
@@ -356,236 +594,22 @@ export default function AppointmentsTab({
 
       {/* Details Modal */}
       {selectedDetailedAppt && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 py-8 bg-slate-900/60 backdrop-blur-xs transition-opacity overflow-y-auto">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150 my-auto">
-            
-            {/* Modal Header */}
-            <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>Appointment Details</span>
-                  <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded font-mono select-all">
-                    {selectedDetailedAppt.refNo}
-                  </span>
-                </h3>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Audit log view of past scheduled slot.</p>
-              </div>
-              <button
-                onClick={() => setSelectedDetailedAppt(null)}
-                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-slate-500 dark:text-slate-400 cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="space-y-4 text-sm text-slate-750 dark:text-slate-355">
-              
-              {/* Client Info Block */}
-              <div className="space-y-2.5 p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-950/20 border border-slate-100/80 dark:border-slate-800/80">
-                <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">1. Client Profile</h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">Full Name</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.name}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">NIC (Identity Card)</span>
-                    <strong className="font-semibold font-mono text-slate-850 dark:text-white">{selectedDetailedAppt.nic || 'N/A'}</strong>
-                  </div>
-                  <div className="mt-2">
-                    <span className="text-slate-400 dark:text-slate-500 block">Contact Number</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.phone}</strong>
-                  </div>
-                  <div className="mt-2">
-                    <span className="text-slate-400 dark:text-slate-500 block">Email Address</span>
-                    <strong className="font-semibold break-all text-slate-850 dark:text-white">{selectedDetailedAppt.email}</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Schedule Info Block */}
-              <div className="space-y-2.5 p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-950/20 border border-slate-100/80 dark:border-slate-800/80">
-                <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">2. Schedule Details</h4>
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">Date</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.date}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">Time Slot</span>
-                    <strong className="font-semibold text-indigo-650 dark:text-indigo-400">{selectedDetailedAppt.time}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">Booking Status</span>
-                    <span className={`inline-block px-2 py-0.5 rounded font-extrabold text-[9px] mt-0.5 uppercase ${
-                      selectedDetailedAppt.status === 'Confirmed'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-450'
-                        : selectedDetailedAppt.status === 'Pending'
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-450'
-                          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-455'
-                    }`}>
-                      {selectedDetailedAppt.status}
-                    </span>
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-                  <span className="text-slate-400 dark:text-slate-500 block">Reason for Visit</span>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-0.5">{selectedDetailedAppt.reason}</p>
-                </div>
-                {selectedDetailedAppt.status === 'Cancelled' && (
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-                    <span className="text-slate-400 dark:text-slate-500 block">Cancellation Remark</span>
-                    <p className="font-medium text-rose-600 dark:text-rose-400 mt-0.5 bg-rose-50/50 dark:bg-rose-950/10 p-2.5 rounded-xl border border-rose-100/50 dark:border-rose-950/20 italic">
-                      {selectedDetailedAppt.cancellationRemark || 'No remark provided.'}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Location Block */}
-              <div className="space-y-2.5 p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-950/20 border border-slate-100/80 dark:border-slate-800/80">
-                <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">3. Address & Regional Info</h4>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">GS Division</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.gsDivision || 'N/A'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 dark:text-slate-500 block">Local Council</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.council || 'N/A'}</strong>
-                  </div>
-                  <div className="mt-2">
-                    <span className="text-slate-400 dark:text-slate-500 block">District</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.district || 'N/A'}</strong>
-                  </div>
-                  <div className="mt-2">
-                    <span className="text-slate-400 dark:text-slate-500 block">Province</span>
-                    <strong className="font-semibold text-slate-850 dark:text-white">{selectedDetailedAppt.province || 'N/A'}</strong>
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
-                  <span className="text-slate-400 dark:text-slate-500 block">Address & Postal Code</span>
-                  <p className="font-medium text-slate-800 dark:text-slate-200 mt-0.5">
-                    📍 {selectedDetailedAppt.address} ({selectedDetailedAppt.postalCode})
-                  </p>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Modal Footer with Status control actions (Option 2) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
-              {/* Left Side: Status actions for admin (Active/Future only) */}
-              {!isHistory && (
-                <div className="flex flex-wrap gap-2 flex-1">
-                  {isCancelling ? (
-                    <div className="w-full space-y-3 p-3 bg-rose-50/30 dark:bg-rose-950/10 rounded-2xl border border-rose-100/50 dark:border-rose-950/20">
-                      <div className="text-xs font-bold text-rose-600 dark:text-rose-400">
-                        Are you sure you want to cancel this appointment?
-                      </div>
-                      <textarea
-                        placeholder="Enter cancellation remark (optional)..."
-                        value={cancellationRemark}
-                        onChange={(e) => setCancellationRemark(e.target.value)}
-                        className="w-full p-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-905 text-slate-805 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-rose-500 placeholder-slate-400"
-                        rows={2}
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsCancelling(false)}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-                        >
-                          Go Back
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onUpdateStatus) onUpdateStatus(selectedDetailedAppt.id, 'Cancelled', cancellationRemark)
-                            setSelectedDetailedAppt({
-                              ...selectedDetailedAppt,
-                              status: 'Cancelled',
-                              cancellationRemark: cancellationRemark
-                            })
-                            setIsCancelling(false)
-                          }}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer transition-colors"
-                        >
-                          Confirm Cancellation
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {selectedDetailedAppt.status === 'Confirmed' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onUpdateStatus) onUpdateStatus(selectedDetailedAppt.id, 'Pending')
-                              setSelectedDetailedAppt({ ...selectedDetailedAppt, status: 'Pending' })
-                            }}
-                            className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-400 cursor-pointer transition-colors"
-                          >
-                            Revert to Pending
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsCancelling(true)}
-                            className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-455 cursor-pointer transition-colors"
-                          >
-                            Cancel Appointment
-                          </button>
-                        </>
-                      )}
-
-                      {selectedDetailedAppt.status === 'Pending' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onUpdateStatus) onUpdateStatus(selectedDetailedAppt.id, 'Confirmed')
-                              setSelectedDetailedAppt({ ...selectedDetailedAppt, status: 'Confirmed' })
-                            }}
-                            className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-450 cursor-pointer transition-colors"
-                          >
-                            Confirm Appointment
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsCancelling(true)}
-                            className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-455 cursor-pointer transition-colors"
-                          >
-                            Cancel Appointment
-                          </button>
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* Right Side: Close button */}
-              <button
-                type="button"
-                onClick={() => setSelectedDetailedAppt(null)}
-                className="px-5 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 hover:bg-slate-205 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer ml-auto"
-              >
-                Close View
-              </button>
-            </div>
-
-          </div>
-        </div>
+        <AppointmentDetailsModal
+          appointment={selectedDetailedAppt}
+          onClose={() => setSelectedDetailedAppt(null)}
+          onUpdateStatus={onUpdateStatus}
+          onUpdateTime={onUpdateTime}
+          onResendNotification={onResendNotification}
+          isHistory={isHistory}
+        />
       )}
+
+
       {/* Quick Cancel Modal */}
       {cancellingAppt && (
         <div className="fixed inset-0 z-50 flex items-start justify-center p-4 py-8 bg-slate-900/60 backdrop-blur-xs transition-opacity overflow-y-auto">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150 my-auto">
-            
+
             {/* Modal Header */}
             <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
               <div>
@@ -618,7 +642,7 @@ export default function AppointmentsTab({
                 placeholder="Enter cancellation remark (optional)..."
                 value={quickCancelRemark}
                 onChange={(e) => setQuickCancelRemark(e.target.value)}
-                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-rose-500 placeholder-slate-400"
+                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-rose-500 placeholder-slate-400"
                 rows={3}
               />
             </div>
@@ -628,7 +652,7 @@ export default function AppointmentsTab({
               <button
                 type="button"
                 onClick={() => setCancellingAppt(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="px-5 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-white bg-slate-200 hover:bg-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer transition-all ml-auto"
               >
                 Go Back
               </button>
@@ -638,9 +662,76 @@ export default function AppointmentsTab({
                   if (onUpdateStatus) onUpdateStatus(cancellingAppt.id, 'Cancelled', quickCancelRemark)
                   setCancellingAppt(null)
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer transition-colors shadow-sm shadow-rose-500/10"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer transition-all shadow-xs"
               >
                 Confirm Cancellation
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* Quick Complete Modal */}
+      {completingAppt && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 py-8 bg-slate-900/60 backdrop-blur-xs transition-opacity overflow-y-auto">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl p-6 relative animate-in fade-in zoom-in-95 duration-150 my-auto">
+
+            {/* Modal Header */}
+            <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Complete Appointment</span>
+                  <span className="text-[10px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded font-mono select-all">
+                    {completingAppt.refNo}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-455 dark:text-slate-500 mt-1">
+                  Mark session as completed for <strong className="font-semibold text-slate-800 dark:text-slate-200">{completingAppt.name}</strong>
+                </p>
+              </div>
+              <button
+                onClick={() => setCompletingAppt(null)}
+                className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-202 dark:hover:bg-slate-700 transition-colors text-slate-500 dark:text-slate-400 cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="space-y-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Please provide an optional remark or consultation notes about this appointment.
+              </div>
+              <textarea
+                placeholder="Enter appointment remark / visit outcome notes..."
+                value={quickCompleteRemark}
+                onChange={(e) => setQuickCompleteRemark(e.target.value)}
+                className="w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-1 focus:ring-blue-500 placeholder-slate-400"
+                rows={3}
+              />
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setCompletingAppt(null)}
+                className="px-5 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-white bg-slate-200 hover:bg-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 cursor-pointer transition-all ml-auto"
+              >
+                Go Back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onUpdateStatus) onUpdateStatus(completingAppt.id, 'Completed', quickCompleteRemark)
+                  setCompletingAppt(null)
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-all shadow-xs flex items-center gap-1.5"
+              >
+                Confirm Completion
               </button>
             </div>
 
