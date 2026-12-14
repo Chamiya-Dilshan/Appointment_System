@@ -155,3 +155,13 @@
 [2026-11-09 12:00:14] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APT-CNV8ZP. Officer: Secretary, Date: 2026-11-16 10:00 AM. Status: Pending review. - Ministry Portal
 [2026-12-09 10:43:34] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APPT-Y4VFQU. Officer: Secretary, Date: 2026-12-14 9:00 AM. Status: Pending review. - Ministry Portal
 [2026-12-09 10:43:55] [SIMULATED SMS] To: 071****407| Msg: Appointment CONFIRMED. Ref: APPT-Y4VFQU. With: Secretary on 2026-12-14 at 9:00 AM. Please bring your NIC/Passport (2001****28) and arrive 10m early. - Ministry Portal
+[2026-12-10 10:30:06] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-H8WAGM. Officer: Secretary, Date: 2026-12-14 09:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-10 10:30:14] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-H8WAGM'
+[2026-12-10 10:36:46] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-3GI5YQ. Officer: Secretary, Date: 2026-12-14 09:15 AM. Status: Pending review. - Ministry Portal
+[2026-12-10 10:36:55] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-3GI5YQ'
+[2026-12-10 10:38:19] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-0CP7L4. Officer: Secretary, Date: 2026-12-14 09:30 AM. Status: Pending review. - Ministry Portal
+[2026-12-10 10:38:27] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-0CP7L4'
+[2026-12-10 10:42:49] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-ZSQMXG. Officer: Secretary, Date: 2026-12-14 09:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-10 10:42:56] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-ZSQMXG'
+[2026-12-10 12:00:34] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-C34U7K. Officer: Secretary, Date: 2026-12-14 09:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-10 12:00:40] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-C34U7K'

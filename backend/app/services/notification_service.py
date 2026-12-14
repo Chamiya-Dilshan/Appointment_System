@@ -34,7 +34,7 @@ import re
 
 def mask_phone(phone: str) -> str:
     """Mask phone number keeping leading and trailing digits, e.g. 077****567."""
-    clean = re.sub(r"[^\d+]", "", str(phone))
+    clean = re.sub(r"[^\d+]", "",(phone))
     if len(clean) > 6:
         return clean[:3] + "****" + clean[-3:]
     return clean[:2] + "****"
@@ -138,7 +138,7 @@ def test_smtp_connection(target_email: str | None = None) -> tuple[bool, str]:
         msg["Subject"] = Header("[Test] Ministry Appointment Portal Email Test", "utf-8").encode()
         msg["From"] = f"{from_name} <{from_email}>"
         msg["To"] = recipient
-        msg["Reply-To"] = from_email
+        msg["Reply-To"] = os.getenv("SMTP_REPLY_TO","no-reply@example.com").strip()
         msg["Date"] = email.utils.formatdate(localtime=True)
         msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com" if "gmail" in smtp_server else None)
 
@@ -208,9 +208,9 @@ def send_email_async(
         # IMPORTANT: For Gmail, from_email MUST exactly match the authenticated smtp_user.
         # Any mismatch causes Gmail to spam-flag or reject the message.
         from_email = smtp_user
-        from_name = os.getenv("SMTP_FROM_NAME", "Appointment Notification").strip()
+        from_name = os.getenv("SMTP_FROM_NAME", "Appointment Notification - No Reply").strip()
         use_tls = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
-
+        reply_to = os.getenv("SMTP_REPLY_TO", "no-reply@example.com").strip()
         # If SMTP is not configured, simulate by logging to terminal
         if not smtp_server or not smtp_user or not smtp_password:
             sim_msg = (
@@ -229,7 +229,7 @@ def send_email_async(
             # formataddr ensures RFC-5322 compliant From header — critical for spam filters
             msg["From"] = email.utils.formataddr((from_name, from_email))
             msg["To"] = to_email
-            msg["Reply-To"] = from_email
+            msg["Reply-To"] = reply_to
             msg["Date"] = email.utils.formatdate(localtime=True)
             msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com")
             # Anti-spam headers: tell Gmail this is a single transactional email, not bulk
@@ -245,7 +245,8 @@ def send_email_async(
             fallback_text = text_content or (
                 f"You have received an appointment notification.\n"
                 f"Subject: {subject}\n\n"
-                f"Please view this email in an HTML-capable client for full details.\n"
+                f"This is an automated email. Please do not reply.\n"
+                f"This mailbox is not monitored.\n\n"
                 f"-- Ministry Appointment Portal"
             )
             msg.attach(MIMEText(fallback_text, "plain", "utf-8"))

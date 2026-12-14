@@ -9,7 +9,7 @@ PUT    /api/appointments/<id>/status  — update status (Pending/Confirmed/Cance
 DELETE /api/appointments/<id>         — permanently delete an appointment
 """
 from __future__ import annotations
-
+from typing import Any
 import datetime
 import re
 import time
@@ -47,7 +47,7 @@ REQUIRED_OFFICIAL_FIELDS = [
 
 # 10 minutes (600 seconds) cooldown for the same citizen NIC
 NIC_COOLDOWN_SECONDS = 600
-RECENT_NIC_BOOKINGS: dict[str, dict[str, any]] = {}
+RECENT_NIC_BOOKINGS: dict[str, dict[str, Any]] = {}
 
 
 def is_authenticated_admin() -> bool:
@@ -67,22 +67,34 @@ def is_authenticated_admin() -> bool:
 
 def auto_cancel_past_pending() -> int:
     """
-    Auto-cancel past appointments whose date is strictly before today (YYYY-MM-DD)
-    and still in 'Pending' status, persisting the cancellation directly to MySQL.
+    Automatically cancel past appointments that are still Pending.
+    Save changes directly to MySQL.
     """
+
     today_str = datetime.date.today().isoformat()
+
     past_pending = Appointment.query.filter(
         Appointment.date < today_str,
         Appointment.status == "Pending",
     ).all()
 
-    if past_pending:
-        for appt in past_pending:
-            appt.status = "Cancelled"
-            if not appt.cancellationRemark:
-                appt.cancellationRemark = "Auto-cancelled: Appointment date expired"
-        db.session.commit()
-        return len(past_pending)
+    if not past_pending:
+        return 0
+
+    cancelled_count = len(past_pending)
+
+    for appt in past_pending:
+        appt.status = "Cancelled"
+
+        if not appt.cancellationRemark:
+            appt.cancellationRemark = (
+                "Auto-cancelled: Appointment date expired"
+            )
+
+    db.session.commit()
+
+    return cancelled_count
+
 def parse_time_to_minutes(time_str: str) -> int:
     """
     Parse a time string like '09:00 AM', '09:00', '14:30', or '2:30 PM' to minutes from midnight.
@@ -106,9 +118,9 @@ def check_time_overlap(time1: str, dur1: int, time2: str, dur2: int) -> bool:
     Check if two time intervals [start1, start1 + dur1) and [start2, start2 + dur2) overlap.
     """
     start1 = parse_time_to_minutes(time1)
-    end1 = start1 + max(int(dur1), 1)
+    end1 = start1 + max((dur1), 1)
     start2 = parse_time_to_minutes(time2)
-    end2 = start2 + max(int(dur2), 1)
+    end2 = start2 + max((dur2), 1)
     return start1 < end2 and end1 > start2
 
 

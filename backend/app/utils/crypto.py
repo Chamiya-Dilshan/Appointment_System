@@ -47,7 +47,7 @@ def encrypt_field(raw_value: Optional[str]) -> str:
     if not raw_value:
         return ""
 
-    text = str(raw_value).strip()
+    text = (raw_value).strip()
     # Fernet ciphertexts always begin with 'gAAAAA'
     if text.startswith("gAAAAA") and len(text) > 40:
         return text
@@ -65,7 +65,7 @@ def decrypt_field(stored_value: Optional[str]) -> str:
     if not stored_value:
         return ""
 
-    text = str(stored_value).strip()
+    text = (stored_value).strip()
     # If not a Fernet ciphertext, it's legacy plaintext
     if not text.startswith("gAAAAA") or len(text) < 40:
         return text
