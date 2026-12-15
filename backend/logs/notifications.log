@@ -153,3 +153,11 @@
 [2026-11-09 11:01:37] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APT-LYZSUB. Officer: Secretary, Date: 2026-11-16 09:30 AM. Status: Pending review. - Ministry Portal
 [2026-11-09 11:39:46] [SIMULATED SMS] To: 071****016| Msg: Appointment request received. Ref: APT-U5X7JD. Officer: Secretary, Date: 2026-11-16 09:45 AM. Status: Pending review. - Ministry Portal
 [2026-11-09 12:00:14] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APT-CNV8ZP. Officer: Secretary, Date: 2026-11-16 10:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-15 13:03:26] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APPT-0DYS9O. Officer: Secretary, Date: 2026-12-21 9:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-15 13:03:41] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APPT-0DYS9O'
+[2026-12-15 13:04:41] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APPT-0DYS9O. Officer: Secretary, Date: 2026-12-21 9:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-15 13:04:47] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APPT-0DYS9O'
+[2026-12-15 13:04:53] [SIMULATED SMS] To: 071****407| Msg: Appointment CONFIRMED. Ref: APPT-0DYS9O. With: Secretary on 2026-12-21 at 9:00 AM. Please bring your NIC/Passport (2001****28) and arrive 10m early. - Ministry Portal
+[2026-12-15 13:04:59] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Confirmed - Ref: APPT-0DYS9O'
+[2026-12-15 13:05:25] [SIMULATED SMS] To: 071****407| Msg: Appointment CONFIRMED. Ref: APPT-0DYS9O. With: Secretary on 2026-12-21 at 9:00 AM. Please bring your NIC/Passport (2001****28) and arrive 10m early. - Ministry Portal
+[2026-12-15 13:05:31] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Confirmed - Ref: APPT-0DYS9O'
