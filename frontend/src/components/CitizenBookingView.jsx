@@ -347,7 +347,8 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
       gsDivision: gsDivision.trim(),
       address: address.trim(),
       postalCode: postalCode.trim(),
-      officer: selectedOfficer
+      officer: selectedOfficer,
+      language: lang
     }
 
     try {

@@ -376,6 +376,7 @@ def create_appointment():
             meetingType=meeting_type,
             organization=org_val,
             venue=venue_val,
+            language=(data.get("language") or "en").strip().lower(),
             completionRemark=data.get("completionRemark") or data.get("meetingNotes") or None,
         )
         db.session.add(appt)

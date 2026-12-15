@@ -165,3 +165,9 @@
 [2026-12-10 10:42:56] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-ZSQMXG'
 [2026-12-10 12:00:34] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-C34U7K. Officer: Secretary, Date: 2026-12-14 09:00 AM. Status: Pending review. - Ministry Portal
 [2026-12-10 12:00:40] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Request Received - Ref: APT-C34U7K'
+[2026-12-14 13:19:53] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APPT-PP3TKL. Officer: Secretary, Date: 2026-12-21 9:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-14 13:20:11] [SIMULATED SMS] To: 071****407| Msg: Appointment CANCELLED. Ref: APPT-PP3TKL on 2026-12-21. Reason: Schedule adjustment. You may book a new slot via the portal. - Ministry Portal
+[2026-12-15 10:59:07] [SIMULATED SMS] To: +94****407| Msg: Appointment request received. Ref: APT-FJULLK. Officer: Secretary, Date: 2026-12-21 09:00 AM. Status: Pending review. - Ministry Portal
+[2026-12-15 10:59:13] [LIVE EMAIL SENT] To: c****3@gmail.com | From: M****l@gmail.com | Subject: 'Appointment Request Received - Ref: APT-FJULLK'
+[2026-12-15 11:11:15] [SIMULATED SMS] To: +94****407| Msg: හමුවීම් ඉල්ලීම ලැබුණි. යොමු අංකය: APT-ALCX73. නිලධාරී: Secretary, දිනය: 2026-12-21 09:15 AM. තත්ත්වය: සමාලෝචනයට යොමු කර ඇත. - අමාත්‍යාංශ ද්වාරය
+[2026-12-15 11:11:20] [LIVE EMAIL SENT] To: c****3@gmail.com | From: M****l@gmail.com | Subject: 'හමුවීම් ඉල්ලීම ලැබුණි - යොමු අංකය: APT-ALCX73'
