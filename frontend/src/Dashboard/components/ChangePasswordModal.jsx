@@ -217,7 +217,7 @@ export default function ChangePasswordModal({
 
       {/* Modal Dialog */}
       <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
           <div className="flex items-center gap-2.5 sm:gap-3">
@@ -250,22 +250,20 @@ export default function ChangePasswordModal({
             <button
               type="button"
               onClick={() => setActiveTab('self')}
-              className={`pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${
-                activeTab === 'self'
+              className={`pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer shrink-0 ${activeTab === 'self'
                   ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-              }`}
+                }`}
             >
               My Password ({currentUser?.username})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('office')}
-              className={`pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                activeTab === 'office'
+              className={`pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${activeTab === 'office'
                   ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-              }`}
+                }`}
             >
               <span>Office Staff Personnel</span>
               <span className="text-[10px] bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.2 rounded font-extrabold uppercase">
@@ -463,11 +461,10 @@ export default function ChangePasswordModal({
                   return (
                     <div
                       key={user.username}
-                      className={`p-3 rounded-xl border transition-all flex items-center justify-between ${
-                        isSelected
+                      className={`p-3 rounded-xl border transition-all flex items-center justify-between ${isSelected
                           ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30'
                           : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
-                      }`}
+                        }`}
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -488,11 +485,10 @@ export default function ChangePasswordModal({
                             setStaffErrorMsg('')
                             setStaffSuccessMsg('')
                           }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                            isSelected
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${isSelected
                               ? 'bg-indigo-600 text-white'
                               : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-                          }`}
+                            }`}
                         >
                           {isSelected ? 'Cancel' : 'Set New Password'}
                         </button>

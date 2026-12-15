@@ -347,7 +347,8 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
       gsDivision: gsDivision.trim(),
       address: address.trim(),
       postalCode: postalCode.trim(),
-      officer: selectedOfficer
+      officer: selectedOfficer,
+      language: lang
     }
 
     try {
@@ -530,21 +531,6 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                 ))}
               </ul>
             </div>
-
-            {/* Actions */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="w-full py-3.5 px-5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-sm cursor-pointer flex items-center justify-center gap-2"
-              >
-                <span>{t.bookAnotherButton}</span>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </div>
-
           </div>
         </div>
       </div>
@@ -642,24 +628,21 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                       key={officer.role}
                       type="button"
                       onClick={() => handleOfficerChange(officer.role)}
-                      className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20 shadow-sm'
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/30 dark:bg-slate-950/20'
-                      }`}
+                      className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative flex flex-col justify-between ${isSelected
+                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-500/20 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/30 dark:bg-slate-950/20'
+                        }`}
                     >
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                          }`}>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isSelected
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                            }`}>
                             {officerBadge}
                           </span>
-                          <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                            isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'
-                          }`}>
+                          <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700'
+                            }`}>
                             {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white"></span>}
                           </span>
                         </div>
@@ -670,11 +653,10 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                           {officerDesc}
                         </p>
                         {officerScheduleNote && (
-                          <div className={`mt-2.5 pt-2 border-t text-[10px] font-bold flex items-center gap-1 ${
-                            officer.morningOnly
-                              ? 'text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-900/40'
-                              : 'text-purple-700 dark:text-purple-300 border-purple-200/60 dark:border-purple-900/40'
-                          }`}>
+                          <div className={`mt-2.5 pt-2 border-t text-[10px] font-bold flex items-center gap-1 ${officer.morningOnly
+                            ? 'text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-900/40'
+                            : 'text-purple-700 dark:text-purple-300 border-purple-200/60 dark:border-purple-900/40'
+                            }`}>
                             <span>{officer.morningOnly ? '☀️' : '🗓️'}</span>
                             <span>{officerScheduleNote}</span>
                           </div>
@@ -814,13 +796,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                                   disabled={booked}
                                   onClick={() => setTime(slot.value)}
                                   title={tooltip}
-                                  className={`py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer flex flex-col items-center justify-center relative ${
-                                    isSelected
-                                      ? 'bg-indigo-600 text-white font-extrabold shadow-sm shadow-indigo-500/30 ring-2 ring-indigo-400 scale-[1.02]'
-                                      : booked
-                                        ? 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed opacity-50 border border-transparent'
-                                        : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-600'
-                                  }`}
+                                  className={`py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer flex flex-col items-center justify-center relative ${isSelected
+                                    ? 'bg-indigo-600 text-white font-extrabold shadow-sm shadow-indigo-500/30 ring-2 ring-indigo-400 scale-[1.02]'
+                                    : booked
+                                      ? 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed opacity-50 border border-transparent'
+                                      : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-600'
+                                    }`}
                                 >
                                   <span>{slot.label}</span>
                                   {booked && (
@@ -870,13 +851,12 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                                     disabled={booked}
                                     onClick={() => setTime(slot.value)}
                                     title={tooltip}
-                                    className={`py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer flex flex-col items-center justify-center relative ${
-                                      isSelected
-                                        ? 'bg-indigo-600 text-white font-extrabold shadow-sm shadow-indigo-500/30 ring-2 ring-indigo-400 scale-[1.02]'
-                                        : booked
-                                          ? 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed opacity-50 border border-transparent'
-                                          : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-600'
-                                    }`}
+                                    className={`py-2 px-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer flex flex-col items-center justify-center relative ${isSelected
+                                      ? 'bg-indigo-600 text-white font-extrabold shadow-sm shadow-indigo-500/30 ring-2 ring-indigo-400 scale-[1.02]'
+                                      : booked
+                                        ? 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed opacity-50 border border-transparent'
+                                        : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-600'
+                                      }`}
                                   >
                                     <span>{slot.label}</span>
                                     {booked && (
@@ -959,9 +939,8 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                       setNic(e.target.value)
                       if (nicError) setNicError('')
                     }}
-                    className={`w-full px-4 py-2.5 rounded-xl border ${
-                      nicError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
-                    } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
+                    className={`w-full px-4 py-2.5 rounded-xl border ${nicError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
+                      } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
                   />
                   {nicError && (
                     <p className="text-[11px] text-rose-500 font-medium">{nicError}</p>
@@ -982,9 +961,8 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                       setPhone(e.target.value)
                       if (phoneError) setPhoneError('')
                     }}
-                    className={`w-full px-4 py-2.5 rounded-xl border ${
-                      phoneError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
-                    } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
+                    className={`w-full px-4 py-2.5 rounded-xl border ${phoneError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
+                      } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
                   />
                   {phoneError ? (
                     <p className="text-[11px] text-rose-500 font-medium">{phoneError}</p>
@@ -1008,9 +986,8 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                       setEmail(e.target.value)
                       if (emailError) setEmailError('')
                     }}
-                    className={`w-full px-4 py-2.5 rounded-xl border ${
-                      emailError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
-                    } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
+                    className={`w-full px-4 py-2.5 rounded-xl border ${emailError ? 'border-rose-500 focus:ring-rose-500/20' : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
+                      } bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-sm`}
                   />
                   {emailError && (
                     <p className="text-[11px] text-rose-500 font-medium">{emailError}</p>
@@ -1068,11 +1045,10 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                             setDistrict('')
                             setShowProvinceDropdown(false)
                           }}
-                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                            province === prov
-                              ? 'bg-indigo-600 text-white font-bold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${province === prov
+                            ? 'bg-indigo-600 text-white font-bold'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
                         >
                           {PROVINCES_LOCALIZED[prov]?.[lang] ? `${PROVINCES_LOCALIZED[prov][lang]} (${prov})` : prov}
                         </button>
@@ -1108,11 +1084,10 @@ export default function CitizenBookingView({ onNavigateToAdmin, isEmbed = false 
                             setDistrict(dist)
                             setShowDistrictDropdown(false)
                           }}
-                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                            district === dist
-                              ? 'bg-indigo-600 text-white font-bold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${district === dist
+                            ? 'bg-indigo-600 text-white font-bold'
+                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
                         >
                           {DISTRICTS_LOCALIZED[dist]?.[lang] ? `${DISTRICTS_LOCALIZED[dist][lang]} (${dist})` : dist}
                         </button>

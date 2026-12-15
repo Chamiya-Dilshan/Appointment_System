@@ -21,7 +21,7 @@ class UnavailableDate(db.Model):  # type: ignore[name-defined]
     reason = db.Column(db.String(255), nullable=True, default="")
 
     # When this record was created
-    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime(timezone=True),default=lambda: datetime.datetime.now(datetime.timezone.utc))
 
     __table_args__ = (
         db.UniqueConstraint("role", "date", name="uq_officer_unavailable_date"),

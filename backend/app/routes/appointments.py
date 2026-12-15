@@ -9,7 +9,7 @@ PUT    /api/appointments/<id>/status  — update status (Pending/Confirmed/Cance
 DELETE /api/appointments/<id>         — permanently delete an appointment
 """
 from __future__ import annotations
-
+from typing import Any
 import datetime
 import re
 import time
@@ -68,23 +68,34 @@ def is_authenticated_admin() -> bool:
 
 def auto_cancel_past_pending() -> int:
     """
-    Auto-cancel past appointments whose date is strictly before today (YYYY-MM-DD)
-    and still in 'Pending' status, persisting the cancellation directly to MySQL.
+    Automatically cancel past appointments that are still Pending.
+    Save changes directly to MySQL.
     """
+
     today_str = datetime.date.today().isoformat()
+
     past_pending = Appointment.query.filter(
         Appointment.date < today_str,
         Appointment.status == "Pending",
     ).all()
 
-    if past_pending:
-        for appt in past_pending:
-            appt.status = "Cancelled"
-            if not appt.cancellationRemark:
-                appt.cancellationRemark = "Auto-cancelled: Appointment date expired"
-        db.session.commit()
-        return len(past_pending)
-    return 0
+    if not past_pending:
+        return 0
+
+    cancelled_count = len(past_pending)
+
+    for appt in past_pending:
+        appt.status = "Cancelled"
+
+        if not appt.cancellationRemark:
+            appt.cancellationRemark = (
+                "Auto-cancelled: Appointment date expired"
+            )
+
+    db.session.commit()
+
+    return cancelled_count
+
 def parse_time_to_minutes(time_str: str) -> int:
     """
     Parse a time string like '09:00 AM', '09:00', '14:30', or '2:30 PM' to minutes from midnight.
@@ -366,6 +377,7 @@ def create_appointment():
             meetingType=meeting_type,
             organization=org_val,
             venue=venue_val,
+            language=(data.get("language") or "en").strip().lower(),
             completionRemark=data.get("completionRemark") or data.get("meetingNotes") or None,
         )
         db.session.add(appt)

@@ -34,7 +34,7 @@ import re
 
 def mask_phone(phone: str) -> str:
     """Mask phone number keeping leading and trailing digits, e.g. 077****567."""
-    clean = re.sub(r"[^\d+]", "", str(phone))
+    clean = re.sub(r"[^\d+]", "",(phone))
     if len(clean) > 6:
         return clean[:3] + "****" + clean[-3:]
     return clean[:2] + "****"
@@ -147,7 +147,7 @@ def test_smtp_connection(target_email: str | None = None) -> tuple[bool, str]:
         msg["Subject"] = Header("[Test] Ministry Appointment Portal Email Test", "utf-8").encode()
         msg["From"] = f"{from_name} <{from_email}>"
         msg["To"] = recipient
-        msg["Reply-To"] = _get_noreply_address(from_email)
+        msg["Reply-To"] = os.getenv("SMTP_REPLY_TO","no-reply@example.com").strip()
         msg["Date"] = email.utils.formatdate(localtime=True)
         msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com" if "gmail" in smtp_server else None)
 
@@ -217,9 +217,9 @@ def send_email_async(
         # IMPORTANT: For Gmail, from_email MUST exactly match the authenticated smtp_user.
         # Any mismatch causes Gmail to spam-flag or reject the message.
         from_email = smtp_user
-        from_name = os.getenv("SMTP_FROM_NAME", "Appointment Notification").strip()
+        from_name = os.getenv("SMTP_FROM_NAME", "Appointment Notification - No Reply").strip()
         use_tls = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
-
+        reply_to = os.getenv("SMTP_REPLY_TO", "no-reply@example.com").strip()
         # If SMTP is not configured, simulate by logging to terminal
         if not smtp_server or not smtp_user or not smtp_password:
             sim_msg = (
@@ -238,7 +238,7 @@ def send_email_async(
             # formataddr ensures RFC-5322 compliant From header — critical for spam filters
             msg["From"] = email.utils.formataddr((from_name, from_email))
             msg["To"] = to_email
-            msg["Reply-To"] = _get_noreply_address(from_email)
+            msg["Reply-To"] = reply_to
             msg["Date"] = email.utils.formatdate(localtime=True)
             msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com")
             # Anti-spam headers: tell Gmail this is a single transactional email, not bulk
@@ -254,7 +254,8 @@ def send_email_async(
             fallback_text = text_content or (
                 f"You have received an appointment notification.\n"
                 f"Subject: {subject}\n\n"
-                f"Please view this email in an HTML-capable client for full details.\n"
+                f"This is an automated email. Please do not reply.\n"
+                f"This mailbox is not monitored.\n\n"
                 f"-- Ministry Appointment Portal"
             )
             msg.attach(MIMEText(fallback_text, "plain", "utf-8"))
@@ -517,9 +518,87 @@ def _get_base_email_wrapper(header_title: str, header_bg: str, body_content: str
 </html>"""
 
 
+_EMAIL_I18N = {
+    "en": {
+        "recv_subject": "Appointment Request Received - Ref: {ref}",
+        "recv_header": "Appointment Request Received",
+        "recv_greeting": "Dear {name},",
+        "recv_intro": "Your appointment request has been successfully received and registered in our scheduling portal. Your booking is currently under review by the ministerial office.",
+        "recv_next_title": "📌 What happens next?",
+        "recv_next_body": "Our secretarial team is reviewing the agenda. You will receive an official SMS and confirmation email once your session is approved. Please retain your Reference Number (<strong>{ref}</strong>) for inquiries.",
+        "conf_subject": "Appointment Confirmed - Ref: {ref}",
+        "conf_header": "Appointment Confirmed",
+        "conf_intro": "Your appointment has been officially confirmed. Please review your scheduled session details below.",
+        "canc_subject": "Appointment Cancelled - Ref: {ref}",
+        "canc_header": "Appointment Cancelled",
+        "canc_intro": "Your scheduled appointment has been cancelled. Details are provided below.",
+        "lbl_ref": "Reference No",
+        "lbl_status": "Status",
+        "lbl_officer": "Officer",
+        "lbl_date": "Scheduled Date",
+        "lbl_time": "Time Slot",
+        "lbl_reason": "Subject / Purpose",
+        "lbl_nic": "NIC / Passport",
+        "lbl_region": "Region",
+        "lbl_canc_reason": "Cancellation Reason",
+        "portal": "Ministry Appointment Portal",
+    },
+    "si": {
+        "recv_subject": "හමුවීම් ඉල්ලීම ලැබුණි - යොමු අංකය: {ref}",
+        "recv_header": "හමුවීම් ඉල්ලීම ලැබුණි",
+        "recv_greeting": "හිතවත් {name},",
+        "recv_intro": "ඔබගේ හමුවීම් ඉල්ලීම අපගේ කාලසටහන් ද්වාරයේ සාර්ථකව ලියාපදිංචි කර ඇත. ඔබගේ වෙන්කිරීම දැනට අමාත්‍යාංශ කාර්යාලය මගින් සමාලෝචනය කරමින් පවතී.",
+        "recv_next_title": "📌 මීළඟට කුමක් සිදුවේද?",
+        "recv_next_body": "අපගේ ලේකම් කාර්යාල කණ්ඩායම මෙය සමාලෝචනය කරමින් සිටී. අනුමත වූ පසු ඔබට නිල කෙටි පණිවිඩයක් (SMS) සහ තහවුරු කිරීමේ විද්‍යුත් තැපෑලක් ලැබෙනු ඇත. විමසීම් සඳහා ඔබගේ යොමු අංකය (<strong>{ref}</strong>) තබා ගන්න.",
+        "conf_subject": "හමුවීම තහවුරු කරන ලදී - යොමු අංකය: {ref}",
+        "conf_header": "හමුවීම තහවුරු කරන ලදී",
+        "conf_intro": "ඔබගේ හමුවීම නිල වශයෙන් තහවුරු කර ඇත. කරුණාකර පහත කාලසටහන් විස්තර පරීක්ෂා කරන්න.",
+        "canc_subject": "හමුවීම අවලංගු කරන ලදී - යොමු අංකය: {ref}",
+        "canc_header": "හමුවීම අවලංගු කරන ලදී",
+        "canc_intro": "ඔබගේ නියමිත හමුවීම අවලංගු කර ඇත. විස්තර පහත දැක්වේ.",
+        "lbl_ref": "යොමු අංකය",
+        "lbl_status": "තත්ත්වය",
+        "lbl_officer": "නිලධාරී",
+        "lbl_date": "දිනය",
+        "lbl_time": "වේලාව",
+        "lbl_reason": "කාරණය / අරමුණ",
+        "lbl_nic": "ජා.හැ.පත / විදේශ ගමන් බලපත්‍රය",
+        "lbl_region": "ප්‍රදේශය",
+        "lbl_canc_reason": "අවලංගු කිරීමට හේතුව",
+        "portal": "අමාත්‍යාංශ හමුවීම් ද්වාරය",
+    },
+    "ta": {
+        "recv_subject": "சந்திப்பு கோரிக்கை பெறப்பட்டது - குறிப்பு: {ref}",
+        "recv_header": "சந்திப்பு கோரிக்கை பெறப்பட்டது",
+        "recv_greeting": "அன்புள்ள {name},",
+        "recv_intro": "உங்கள் சந்திப்பு கோரிக்கை எமது இணையதளத்தில் வெற்றிகரமாக பதிவு செய்யப்பட்டுள்ளது. உங்கள் முன்பதிவு தற்போது அமைச்சு அலுவலகத்தால் பரிசீலிக்கப்பட்டு வருகிறது.",
+        "recv_next_title": "📌 அடுத்து என்ன நடக்கும்?",
+        "recv_next_body": "எமது செயலாளர் குழு இதனை பரிசீலித்து வருகிறது. அனுமதிக்கப்பட்டவுடன் உங்களுக்கு உத்தியோகபூர்வ SMS மற்றும் உறுதிப்படுத்தல் மின்னஞ்சல் கிடைக்கும். விசாரணைகளுக்கு உங்கள் குறிப்பு எண்ணை (<strong>{ref}</strong>) வைத்திருக்கவும்.",
+        "conf_subject": "சந்திப்பு உறுதிசெய்யப்பட்டது - குறிப்பு: {ref}",
+        "conf_header": "சந்திப்பு உறுதிசெய்யப்பட்டது",
+        "conf_intro": "உங்கள் சந்திப்பு உத்தியோகபூர்வமாக உறுதிசெய்யப்பட்டுள்ளது. கீழே உள்ள விவரங்களைப் பார்க்கவும்.",
+        "canc_subject": "சந்திப்பு இரத்து செய்யப்பட்டது - குறிப்பு: {ref}",
+        "canc_header": "சந்திப்பு இரத்து செய்யப்பட்டது",
+        "canc_intro": "உங்கள் திட்டமிடப்பட்ட சந்திப்பு இரத்து செய்யப்பட்டுள்ளது. விவரங்கள் கீழே உள்ளன.",
+        "lbl_ref": "குறிப்பு எண்",
+        "lbl_status": "நிலை",
+        "lbl_officer": "அதிகாரி",
+        "lbl_date": "திகதி",
+        "lbl_time": "நேரம்",
+        "lbl_reason": "காரணம் / நோக்கம்",
+        "lbl_nic": "தேசிய அடையாள அட்டை",
+        "lbl_region": "பகுதி",
+        "lbl_canc_reason": "இரத்து செய்ததற்கான காரணம்",
+        "portal": "அமைச்சு சந்திப்பு இணையதளம்",
+    },
+}
+
+
 def build_booking_received_email(appt: dict[str, Any]) -> tuple[str, str, str]:
     """Return (subject, html_content, text_content) for a newly registered appointment."""
-    subject = f"Appointment Request Received - Ref: {appt.get('refNo', '')}"
+    lang = _get_lang(appt)
+    t = _EMAIL_I18N[lang]
+    subject = t["recv_subject"].format(ref=appt.get("refNo", ""))
     name = html.escape(str(appt.get("name", "Valued Citizen")))
     ref_no = html.escape(str(appt.get("refNo", "")))
     officer = html.escape(str(appt.get("officer", "Secretary")))
@@ -532,68 +611,67 @@ def build_booking_received_email(appt: dict[str, Any]) -> tuple[str, str, str]:
     province = html.escape(str(appt.get("province", "")))
 
     body = f"""
-      <div class="greeting">Dear {name},</div>
+      <div class="greeting">{t["recv_greeting"].format(name=name)}</div>
       <div class="intro-text">
-        Your appointment request has been successfully received and registered in our scheduling portal.
-        Your booking is currently under review by the ministerial office.
+        {t["recv_intro"]}
       </div>
 
       <table class="info-table">
         <tr>
-          <td class="label">Reference No</td>
+          <td class="label">{t["lbl_ref"]}</td>
           <td class="value"><span class="badge badge-ref">{ref_no}</span></td>
         </tr>
         <tr>
-          <td class="label">Status</td>
+          <td class="label">{t["lbl_status"]}</td>
           <td class="value"><span class="badge badge-pending">{status}</span></td>
         </tr>
         <tr>
-          <td class="label">Officer</td>
+          <td class="label">{t["lbl_officer"]}</td>
           <td class="value">{officer}</td>
         </tr>
         <tr>
-          <td class="label">Scheduled Date</td>
+          <td class="label">{t["lbl_date"]}</td>
           <td class="value">{date_str}</td>
         </tr>
         <tr>
-          <td class="label">Time Slot</td>
+          <td class="label">{t["lbl_time"]}</td>
           <td class="value">{time_str}</td>
         </tr>
         <tr>
-          <td class="label">Subject / Purpose</td>
+          <td class="label">{t["lbl_reason"]}</td>
           <td class="value">{reason}</td>
         </tr>
         <tr>
-          <td class="label">NIC / Passport</td>
+          <td class="label">{t["lbl_nic"]}</td>
           <td class="value">{nic}</td>
         </tr>
         <tr>
-          <td class="label">Region</td>
+          <td class="label">{t["lbl_region"]}</td>
           <td class="value">{district}, {province}</td>
         </tr>
       </table>
 
       <div class="alert-box alert-info">
-        <strong>📌 What happens next?</strong><br>
-        Our secretarial team is reviewing the agenda. You will receive an official SMS and confirmation email once your session is approved. Please retain your Reference Number (<strong>{ref_no}</strong>) for inquiries.
+        <strong>{t["recv_next_title"]}</strong><br>
+        {t["recv_next_body"].format(ref=ref_no)}
       </div>
     """
 
     html_email = _get_base_email_wrapper(
-      header_title="Appointment Request Received",
+      header_title=t["recv_header"],
       header_bg="linear-gradient(135deg, #4338ca 0%, #3b82f6 100%)",
       body_content=body,
     )
 
     text_email = (
-        f"Dear {appt.get('name')},\n\n"
-        f"Your appointment request has been received.\n"
-        f"Reference No: {appt.get('refNo')}\n"
-        f"Officer: {appt.get('officer')}\n"
-        f"Date: {appt.get('date')} at {appt.get('time')}\n"
-        f"Reason: {appt.get('reason')}\n"
-        f"Status: {appt.get('status', 'Pending')}\n\n"
-        f"You will receive an update once approved.\nMinistry Appointment Portal"
+        f"{t['recv_greeting'].format(name=appt.get('name'))}\n\n"
+        f"{t['recv_intro']}\n"
+        f"{t['lbl_ref']}: {appt.get('refNo')}\n"
+        f"{t['lbl_officer']}: {appt.get('officer')}\n"
+        f"{t['lbl_date']}: {appt.get('date')} {appt.get('time')}\n"
+        f"{t['lbl_reason']}: {appt.get('reason')}\n"
+        f"{t['lbl_status']}: {appt.get('status', 'Pending')}\n\n"
+        f"{t['portal']}"
     )
 
     return subject, html_email, text_email
@@ -601,7 +679,9 @@ def build_booking_received_email(appt: dict[str, Any]) -> tuple[str, str, str]:
 
 def build_confirmation_email(appt: dict[str, Any]) -> tuple[str, str, str]:
     """Return (subject, html_content, text_content) for an approved/confirmed appointment."""
-    subject = f"Appointment Confirmed - Ref: {appt.get('refNo', '')}"
+    lang = _get_lang(appt)
+    t = _EMAIL_I18N[lang]
+    subject = t["conf_subject"].format(ref=appt.get("refNo", ""))
     name = html.escape(str(appt.get("name", "Valued Citizen")))
     ref_no = html.escape(str(appt.get("refNo", "")))
     officer = html.escape(str(appt.get("officer", "Secretary")))
@@ -609,70 +689,59 @@ def build_confirmation_email(appt: dict[str, Any]) -> tuple[str, str, str]:
     time_str = html.escape(str(appt.get("time", "")))
     reason = html.escape(str(appt.get("reason", "Consultation")))
     nic = html.escape(str(appt.get("nic", "N/A")))
-    address = html.escape(str(appt.get("address", "Ministry Headquarters")))
 
     body = f"""
-      <div class="greeting">Dear {name},</div>
+      <div class="greeting">{t["recv_greeting"].format(name=name)}</div>
       <div class="intro-text">
-        We are pleased to inform you that your appointment with the <strong>{officer}</strong> has been <strong>officially confirmed</strong>.
+        {t["conf_intro"]}
       </div>
 
       <table class="info-table">
         <tr>
-          <td class="label">Reference No</td>
+          <td class="label">{t["lbl_ref"]}</td>
           <td class="value"><span class="badge badge-ref">{ref_no}</span></td>
         </tr>
         <tr>
-          <td class="label">Status</td>
+          <td class="label">{t["lbl_status"]}</td>
           <td class="value"><span class="badge badge-confirmed">Confirmed</span></td>
         </tr>
         <tr>
-          <td class="label">Official / Officer</td>
+          <td class="label">{t["lbl_officer"]}</td>
           <td class="value">{officer}</td>
         </tr>
         <tr>
-          <td class="label">Confirmed Date</td>
+          <td class="label">{t["lbl_date"]}</td>
           <td class="value"><strong>{date_str}</strong></td>
         </tr>
         <tr>
-          <td class="label">Confirmed Time</td>
+          <td class="label">{t["lbl_time"]}</td>
           <td class="value"><strong>{time_str}</strong></td>
         </tr>
         <tr>
-          <td class="label">Purpose</td>
+          <td class="label">{t["lbl_reason"]}</td>
           <td class="value">{reason}</td>
         </tr>
         <tr>
-          <td class="label">NIC / Passport</td>
+          <td class="label">{t["lbl_nic"]}</td>
           <td class="value">{nic}</td>
         </tr>
       </table>
-
-      <div class="alert-box alert-success">
-        <strong>✅ Instructions for your visit:</strong>
-        <ul style="margin: 6px 0 0 0; padding-left: 20px;">
-          <li>Please arrive at least <strong>10 minutes before</strong> your scheduled time slot.</li>
-          <li>Carry your original Identification Document (NIC / Passport: <strong>{nic}</strong>).</li>
-          <li>Show your Reference Code <strong>{ref_no}</strong> at the security desk upon arrival.</li>
-        </ul>
-      </div>
     """
 
     html_email = _get_base_email_wrapper(
-      header_title="Appointment Confirmed",
+      header_title=t["conf_header"],
       header_bg="linear-gradient(135deg, #059669 0%, #10b981 100%)",
       body_content=body,
     )
 
     text_email = (
-        f"Dear {appt.get('name')},\n\n"
-        f"Your appointment has been CONFIRMED.\n"
-        f"Reference No: {appt.get('refNo')}\n"
-        f"Officer: {appt.get('officer')}\n"
-        f"Date: {appt.get('date')} at {appt.get('time')}\n"
-        f"Reason: {appt.get('reason')}\n\n"
-        f"Please arrive 10 minutes early with your NIC/Passport ({appt.get('nic')}).\n"
-        f"Ministry Appointment Portal"
+        f"{t['recv_greeting'].format(name=appt.get('name'))}\n\n"
+        f"{t['conf_intro']}\n"
+        f"{t['lbl_ref']}: {appt.get('refNo')}\n"
+        f"{t['lbl_officer']}: {appt.get('officer')}\n"
+        f"{t['lbl_date']}: {appt.get('date')} {appt.get('time')}\n"
+        f"{t['lbl_reason']}: {appt.get('reason')}\n\n"
+        f"{t['portal']}"
     )
 
     return subject, html_email, text_email
@@ -680,61 +749,60 @@ def build_confirmation_email(appt: dict[str, Any]) -> tuple[str, str, str]:
 
 def build_cancellation_email(appt: dict[str, Any], remark: str = "") -> tuple[str, str, str]:
     """Return (subject, html_content, text_content) for a cancelled appointment."""
-    subject = f"Appointment Cancelled - Ref: {appt.get('refNo', '')}"
+    lang = _get_lang(appt)
+    t = _EMAIL_I18N[lang]
+    subject = t["canc_subject"].format(ref=appt.get("refNo", ""))
     name = html.escape(str(appt.get("name", "Valued Citizen")))
     ref_no = html.escape(str(appt.get("refNo", "")))
     officer = html.escape(str(appt.get("officer", "Secretary")))
     date_str = html.escape(str(appt.get("date", "")))
     time_str = html.escape(str(appt.get("time", "")))
-    reason = html.escape(str(appt.get("reason", "Consultation")))
-    cancellation_reason = html.escape(remark or appt.get("cancellationRemark") or "Schedule adjustment / Unavailable slot")
+    cancellation_reason = html.escape(remark or appt.get("cancellationRemark") or "Schedule adjustment")
 
     body = f"""
-      <div class="greeting">Dear {name},</div>
+      <div class="greeting">{t["recv_greeting"].format(name=name)}</div>
       <div class="intro-text">
-        This is an official notice that your appointment session scheduled with <strong>{officer}</strong> has been <strong>cancelled</strong>.
+        {t["canc_intro"]}
       </div>
 
       <table class="info-table">
         <tr>
-          <td class="label">Reference No</td>
+          <td class="label">{t["lbl_ref"]}</td>
           <td class="value"><span class="badge badge-ref">{ref_no}</span></td>
         </tr>
         <tr>
-          <td class="label">Status</td>
+          <td class="label">{t["lbl_status"]}</td>
           <td class="value"><span class="badge badge-cancelled">Cancelled</span></td>
         </tr>
         <tr>
-          <td class="label">Officer</td>
+          <td class="label">{t["lbl_officer"]}</td>
           <td class="value">{officer}</td>
         </tr>
         <tr>
-          <td class="label">Original Date & Time</td>
-          <td class="value">{date_str} at {time_str}</td>
+          <td class="label">{t["lbl_date"]}</td>
+          <td class="value">{date_str} ({time_str})</td>
         </tr>
         <tr>
-          <td class="label">Cancellation Reason</td>
+          <td class="label">{t["lbl_canc_reason"]}</td>
           <td class="value" style="color: #b91c1c;">{cancellation_reason}</td>
         </tr>
       </table>
-
-      <div class="alert-box alert-danger">
-        <strong>Need to reschedule?</strong><br>
-        You are welcome to submit a new appointment request through the portal for an alternate available date.
-      </div>
     """
 
     html_email = _get_base_email_wrapper(
-      header_title="Appointment Cancelled",
+      header_title=t["canc_header"],
       header_bg="linear-gradient(135deg, #dc2626 0%, #ef4444 100%)",
       body_content=body,
     )
 
     text_email = (
-        f"Dear {appt.get('name')},\n\n"
-        f"Your appointment (Ref: {appt.get('refNo')}) with {appt.get('officer')} on {appt.get('date')} has been CANCELLED.\n"
-        f"Reason: {cancellation_reason}\n\n"
-        f"You may submit a new request through the portal.\nMinistry Appointment Portal"
+        f"{t['recv_greeting'].format(name=appt.get('name'))}\n\n"
+        f"{t['canc_intro']}\n"
+        f"{t['lbl_ref']}: {appt.get('refNo')}\n"
+        f"{t['lbl_officer']}: {appt.get('officer')}\n"
+        f"{t['lbl_date']}: {appt.get('date')} ({appt.get('time')})\n"
+        f"{t['lbl_canc_reason']}: {cancellation_reason}\n\n"
+        f"{t['portal']}"
     )
 
     return subject, html_email, text_email
@@ -744,26 +812,84 @@ def build_cancellation_email(appt: dict[str, Any], remark: str = "") -> tuple[st
 # SMS Message Builders
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _get_lang(appt: dict[str, Any]) -> str:
+    lang = (appt.get("language") or "en").strip().lower()
+    return lang if lang in ("en", "si", "ta") else "en"
+
+
 def build_booking_received_sms(appt: dict[str, Any]) -> str:
+    lang = _get_lang(appt)
+    ref = appt.get("refNo", "")
+    officer = appt.get("officer", "")
+    date = appt.get("date", "")
+    time_str = appt.get("time", "")
+
+    if lang == "si":
+        return (
+            f"හමුවීම් ඉල්ලීම ලැබුණි. යොමු අංකය: {ref}. "
+            f"නිලධාරී: {officer}, දිනය: {date} {time_str}. "
+            f"තත්ත්වය: සමාලෝචනයට යොමු කර ඇත. - අමාත්‍යාංශ ද්වාරය"
+        )
+    if lang == "ta":
+        return (
+            f"சந்திப்பு கோரிக்கை பெறப்பட்டது. குறிப்பு: {ref}. "
+            f"அதிகாரி: {officer}, திகதி: {date} {time_str}. "
+            f"நிலை: பரிசீலனையில் உள்ளது. - அமைச்சு இணையதளம்"
+        )
     return (
-        f"Appointment request received. Ref: {appt.get('refNo')}. "
-        f"Officer: {appt.get('officer')}, Date: {appt.get('date')} {appt.get('time')}. "
+        f"Appointment request received. Ref: {ref}. "
+        f"Officer: {officer}, Date: {date} {time_str}. "
         f"Status: Pending review. - Ministry Portal"
     )
 
 
 def build_confirmation_sms(appt: dict[str, Any]) -> str:
+    lang = _get_lang(appt)
+    ref = appt.get("refNo", "")
+    officer = appt.get("officer", "")
+    date = appt.get("date", "")
+    time_str = appt.get("time", "")
+    nic = appt.get("nic", "")
+
+    if lang == "si":
+        return (
+            f"හමුවීම තහවුරු කරන ලදී. යොමු අංකය: {ref}. "
+            f"{officer} සමඟ {date} දින {time_str} ට. "
+            f"ජා.හැ.පත ({nic}) රැගෙන මිනිත්තු 10කට පෙර පැමිණෙන්න. - අමාත්‍යාංශ ද්වාරය"
+        )
+    if lang == "ta":
+        return (
+            f"சந்திப்பு உறுதிசெய்யப்பட்டது. குறிப்பு: {ref}. "
+            f"{officer} உடன் {date} அன்று {time_str} மணிக்கு. "
+            f"தேசிய அடையாள அட்டை ({nic}) உடன் 10 நிமிடம் முன்னதாக வரவும். - அமைச்சு இணையதளம்"
+        )
     return (
-        f"Appointment CONFIRMED. Ref: {appt.get('refNo')}. "
-        f"With: {appt.get('officer')} on {appt.get('date')} at {appt.get('time')}. "
-        f"Please bring your NIC/Passport ({appt.get('nic')}) and arrive 10m early. - Ministry Portal"
+        f"Appointment CONFIRMED. Ref: {ref}. "
+        f"With: {officer} on {date} at {time_str}. "
+        f"Please bring your NIC/Passport ({nic}) and arrive 10m early. - Ministry Portal"
     )
 
 
 def build_cancellation_sms(appt: dict[str, Any], remark: str = "") -> str:
-    reason_str = remark or appt.get("cancellationRemark") or "Schedule adjustment"
+    lang = _get_lang(appt)
+    ref = appt.get("refNo", "")
+    date = appt.get("date", "")
+    reason_str = remark or appt.get("cancellationRemark") or (
+        "කාලසටහන් වෙනස්වීම" if lang == "si" else ("நேர அட்டவணை மாற்றம்" if lang == "ta" else "Schedule adjustment")
+    )
+
+    if lang == "si":
+        return (
+            f"හමුවීම අවලංගු කරන ලදී. යොමු අංකය: {ref} ({date}). "
+            f"හේතුව: {reason_str}. ඔබට ද්වාරය හරහා නව වේලාවක් වෙන්කරවා ගත හැක. - අමාත්‍යාංශ ද්වාරය"
+        )
+    if lang == "ta":
+        return (
+            f"சந்திப்பு இரத்து செய்யப்பட்டது. குறிப்பு: {ref} ({date}). "
+            f"காரணம்: {reason_str}. இணையதளம் மூலம் புதிய நேரத்தை முன்பதிவு செய்யலாம். - அமைச்சு இணையதளம்"
+        )
     return (
-        f"Appointment CANCELLED. Ref: {appt.get('refNo')} on {appt.get('date')}. "
+        f"Appointment CANCELLED. Ref: {ref} on {date}. "
         f"Reason: {reason_str}. You may book a new slot via the portal. - Ministry Portal"
     )
 
