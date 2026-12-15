@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime
 import re
 import time
+from typing import Any
 
 from flask import Blueprint, request, jsonify, g
 from app.extensions import db, limiter
@@ -47,7 +48,7 @@ REQUIRED_OFFICIAL_FIELDS = [
 
 # 10 minutes (600 seconds) cooldown for the same citizen NIC
 NIC_COOLDOWN_SECONDS = 600
-RECENT_NIC_BOOKINGS: dict[str, dict[str, any]] = {}
+RECENT_NIC_BOOKINGS: dict[str, dict[str, Any]] = {}
 
 
 def is_authenticated_admin() -> bool:
@@ -83,6 +84,7 @@ def auto_cancel_past_pending() -> int:
                 appt.cancellationRemark = "Auto-cancelled: Appointment date expired"
         db.session.commit()
         return len(past_pending)
+    return 0
 def parse_time_to_minutes(time_str: str) -> int:
     """
     Parse a time string like '09:00 AM', '09:00', '14:30', or '2:30 PM' to minutes from midnight.
@@ -106,9 +108,9 @@ def check_time_overlap(time1: str, dur1: int, time2: str, dur2: int) -> bool:
     Check if two time intervals [start1, start1 + dur1) and [start2, start2 + dur2) overlap.
     """
     start1 = parse_time_to_minutes(time1)
-    end1 = start1 + max(int(dur1), 1)
+    end1 = start1 + max((dur1), 1)
     start2 = parse_time_to_minutes(time2)
-    end2 = start2 + max(int(dur2), 1)
+    end2 = start2 + max((dur2), 1)
     return start1 < end2 and end1 > start2
 
 

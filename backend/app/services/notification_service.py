@@ -98,6 +98,15 @@ def _reload_env() -> None:
         load_dotenv(override=True)
 
 
+def _get_noreply_address(from_email: str) -> str:
+    """Return SMTP_REPLY_TO if configured, otherwise a noreply@<domain> address."""
+    reply_to = os.getenv("SMTP_REPLY_TO", "").strip()
+    if reply_to:
+        return reply_to
+    domain = from_email.split("@", 1)[1] if "@" in from_email else "localhost"
+    return f"noreply@{domain}"
+
+
 def is_smtp_configured() -> bool:
     """Check if live SMTP credentials are configured in environment."""
     _reload_env()
@@ -138,7 +147,7 @@ def test_smtp_connection(target_email: str | None = None) -> tuple[bool, str]:
         msg["Subject"] = Header("[Test] Ministry Appointment Portal Email Test", "utf-8").encode()
         msg["From"] = f"{from_name} <{from_email}>"
         msg["To"] = recipient
-        msg["Reply-To"] = from_email
+        msg["Reply-To"] = _get_noreply_address(from_email)
         msg["Date"] = email.utils.formatdate(localtime=True)
         msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com" if "gmail" in smtp_server else None)
 
@@ -229,7 +238,7 @@ def send_email_async(
             # formataddr ensures RFC-5322 compliant From header — critical for spam filters
             msg["From"] = email.utils.formataddr((from_name, from_email))
             msg["To"] = to_email
-            msg["Reply-To"] = from_email
+            msg["Reply-To"] = _get_noreply_address(from_email)
             msg["Date"] = email.utils.formatdate(localtime=True)
             msg["Message-ID"] = email.utils.make_msgid(domain="gmail.com")
             # Anti-spam headers: tell Gmail this is a single transactional email, not bulk

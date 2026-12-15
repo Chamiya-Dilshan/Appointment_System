@@ -161,3 +161,7 @@
 [2026-12-15 13:04:59] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Confirmed - Ref: APPT-0DYS9O'
 [2026-12-15 13:05:25] [SIMULATED SMS] To: 071****407| Msg: Appointment CONFIRMED. Ref: APPT-0DYS9O. With: Secretary on 2026-12-21 at 9:00 AM. Please bring your NIC/Passport (2001****28) and arrive 10m early. - Ministry Portal
 [2026-12-15 13:05:31] [LIVE EMAIL SENT] To: c****3@gmail.com | From: c****3@gmail.com | Subject: 'Appointment Confirmed - Ref: APPT-0DYS9O'
+[2026-12-15 13:26:31] [SIMULATED SMS] To: 071****407| Msg: Appointment request received. Ref: APPT-DGIC4E. Officer: Secretary, Date: 2026-12-21 9:15 AM. Status: Pending review. - Ministry Portal
+[2026-12-15 13:26:38] [LIVE EMAIL SENT] To: c****3@gmail.com | From: M****l@gmail.com | Subject: 'Appointment Request Received - Ref: APPT-DGIC4E'
+[2026-12-15 13:27:56] [SIMULATED SMS] To: 071****407| Msg: Appointment CANCELLED. Ref: APPT-DGIC4E on 2026-12-21. Reason: Schedule adjustment. You may book a new slot via the portal. - Ministry Portal
+[2026-12-15 13:28:01] [LIVE EMAIL SENT] To: c****3@gmail.com | From: M****l@gmail.com | Subject: 'Appointment Cancelled - Ref: APPT-DGIC4E'
