@@ -52,6 +52,9 @@ class Appointment(db.Model):  # type: ignore[name-defined]
     organization = db.Column(db.String(150), nullable=True, default="")
     venue = db.Column(db.String(150), nullable=True, default="")
 
+    # Preferred notification language: 'en' | 'si' | 'ta'
+    language = db.Column(db.String(5), default="en", nullable=False)
+
     # Populated only when status == 'Cancelled' or 'Completed'
     cancellationRemark = db.Column(db.Text, nullable=True)
     completionRemark = db.Column(db.Text, nullable=True)
@@ -79,6 +82,7 @@ class Appointment(db.Model):  # type: ignore[name-defined]
         meetingType: str = "Public Consultation",
         organization: str = "",
         venue: str = "",
+        language: str = "en",
         cancellationRemark: str | None = None,
         completionRemark: str | None = None,
         **kwargs: Any,
@@ -106,6 +110,7 @@ class Appointment(db.Model):  # type: ignore[name-defined]
         self.meetingType = meetingType or "Public Consultation"
         self.organization = organization or ""
         self.venue = venue or ""
+        self.language = language if language in ("en", "si", "ta") else "en"
         self.cancellationRemark = cancellationRemark
         self.completionRemark = encrypt_field(completionRemark) if completionRemark else None
 
@@ -132,6 +137,7 @@ class Appointment(db.Model):  # type: ignore[name-defined]
             "meetingType": getattr(self, "meetingType", "Public Consultation") or "Public Consultation",
             "organization": getattr(self, "organization", "") or "",
             "venue": getattr(self, "venue", "") or "",
+            "language": getattr(self, "language", "en") or "en",
             "cancellationRemark": self.cancellationRemark,
             "completionRemark": decrypt_field(self.completionRemark) if self.completionRemark else None,
         }

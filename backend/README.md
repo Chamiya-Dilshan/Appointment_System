@@ -60,13 +60,6 @@ The server starts on **http://localhost:5000**.
 | DELETE | `/api/schedule?role=&date=` | Disable a booking date |
 | GET | `/api/health` | Health / liveness check |
 
-## Default Admin Credentials
-
-| Username | Password | Role |
-|----------|----------|------|
-| `secretary` | `password123` | Secretary |
-| `deputy_minister` | `password123` | Deputy Minister |
-| `minister` | `password123` | Minister |
 
 ## Frontend Integration
 
